@@ -1,0 +1,1813 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kitchen Cabinet Builder</title>
+<meta name="claude:search" content="Phone app version of the Kitchen Cabinet Builder SketchUp extension: type cabinet widths such as 600, S900, D800 or C1100, see the cabinets arranged in 3D, and get an editable lettered cut list, board cutting diagrams and printable labels.">
+<style>
+  :root { --bg:#f1f3f6; --panel:#ffffff; --ink:#1c2230; --mute:#667085; --line:#d8dce4; --accent:#2f6fed; --accent-d:#2459c9; --bad:#b42318; --note:#92600a; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 13px/1.4 "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+  .main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 12px 12px 8px; }
+  .form { flex: 0 0 410px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px 4px; }
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 12px; color: var(--mute); margin-bottom: 3px; }
+  .field input, .field select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; font: inherit; color: var(--ink); background: #fff; }
+  .field input:focus, .field select:focus { outline: 2px solid #bcd0fb; border-color: var(--accent); }
+  .field.first input { font-size: 17px; font-weight: 600; padding: 8px 10px; }
+  .field.dim { opacity: .45; }
+  .preview { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 5px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+  .tab:hover { background: #f3f6fd; }
+  .tab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .bar .sp { flex: 1; }
+  .chk { display: flex; gap: 5px; align-items: center; color: var(--mute); cursor: pointer; user-select: none; }
+  .wrap { flex: 1; min-height: 0; position: relative; background: linear-gradient(#fbfcfe, #eef1f6); }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .hint { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: var(--mute); pointer-events: none; }
+  .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--mute); font-size: 14px; text-align: center; padding: 20px; pointer-events: none; }
+  .info { padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; min-height: 38px; max-height: 110px; overflow: auto; }
+  .info .sum { color: var(--ink); }
+  .info .note { color: var(--note); }
+  .info .warn { color: var(--bad); }
+  .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 12px 12px; }
+  button.btn { padding: 8px 22px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font: inherit; cursor: pointer; }
+  button.btn.ok { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.btn.ok:hover { background: var(--accent-d); }
+  @media (max-width: 860px) {
+    .main { flex-direction: column; }
+    .form { flex: 0 0 auto; max-height: 46%; }
+  }
+
+  :root { color-scheme: light; }
+  html, body { height: 100%; }
+  body { font-size: 14px; }
+  header { display: flex; gap: 6px; padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+  header b { margin-right: auto; font-size: 15px; width: 100%; }
+  .nav { flex: 1; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 10px; border-radius: 6px; font: inherit; cursor: pointer; }
+  .nav.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  @media (min-width: 700px) { header b { width: auto; } .nav { flex: 0 0 auto; } }
+  .screen { flex: 1; min-height: 0; overflow: auto; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); }
+  .screen > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+  body:not(.s-home) #home, body:not(.s-cut) #cut { display: none; }
+  body.s-home .main, body.s-home .buttons, body.s-cut .main, body.s-cut .buttons { display: none; }
+  body.s-layout .form, body.s-layout .buttons { display: none; }
+  body.s-layout .main { padding-bottom: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .mute { color: var(--mute); }
+  .field input, .field select { font-size: 16px; }
+  .crow { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; }
+  .crow > div { flex: 1; min-width: 0; }
+  .crow .btn { padding: 6px 12px; }
+  .mrow { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 10px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border: 1px solid #1c2230; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+  .util { font-weight: 600; margin-bottom: 8px; }
+  .tw { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+  td.no { font-weight: 700; }
+  .sheet { margin: 10px 0 4px; }
+  svg { display: block; width: 100%; height: auto; }
+  .warn { color: var(--bad); }
+  .subtabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .subtabs .nav { flex: 1; }
+  button.btn.sm { padding: 4px 12px; }
+  button.btn:disabled { opacity: .4; cursor: default; }
+  .ocl { padding: 0; overflow: hidden; }
+  .ghead { display: flex; align-items: center; gap: 4px; padding: 8px 10px; background: #ececee; color: #6b6f76; font-size: 15px; }
+  .ghead i { flex: 1; }
+  table.cl { font-size: 13px; }
+  table.cl th, table.cl td { border: 1px solid var(--line); padding: 7px 4px; text-align: center; vertical-align: middle; }
+  table.cl td.des { text-align: left; }
+  table.cl td.no { color: #e00000; font-weight: 400; font-size: 15px; }
+  table.cl td.num { white-space: nowrap; }
+  table.cl tr.row { cursor: pointer; }
+  table.cl tr.row:hover, table.cl tr.row:focus { background: #f3f6fd; }
+  .pen { color: #9aa1ac; }
+  .ed { display: inline-block; font-size: 10px; padding: 0 5px; border-radius: 8px; background: #fdecc8; color: #7a5200; margin-left: 4px; }
+  @media (max-width: 420px) { .screen { padding-left: 6px; padding-right: 6px; } table.cl { font-size: 11.5px; } table.cl th, table.cl td { padding: 6px 2px; } }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 10px; }
+  .sum2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; margin-bottom: 8px; }
+  .sum2 ul { margin: 4px 0 0; padding-left: 16px; }
+  .thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 8px; }
+  .thumb { position: relative; flex: 0 0 96px; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .thumb.on { border: 2px solid #f08c1c; padding: 3px; }
+  .thumb .x { position: absolute; top: -9px; right: 6px; background: #555; color: #fff; font-size: 11px; padding: 0 6px; border-radius: 3px; }
+  .pager { display: flex; gap: 6px; align-items: center; margin: 12px 0 6px; }
+  .pager span { flex: 1; font-weight: 600; font-size: 13px; }
+  .board { overflow: auto; cursor: zoom-in; }
+  .board.big { cursor: zoom-out; }
+  .board.big svg { width: 260%; }
+  .lab { border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.14); margin: 8px auto 12px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+  #modal { position: fixed; inset: 0; background: rgba(20,25,35,.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .box { background: var(--panel); border-radius: 10px; padding: 16px; width: 100%; max-width: 460px; max-height: 100%; overflow: auto; }
+  .msg { white-space: pre-line; }
+  .box textarea { width: 100%; }
+  @media (max-width: 860px) { .form { flex-basis: auto; max-height: 52%; } .main { gap: 8px; padding: 8px; } body.s-layout .main { max-height: none; } .bar .tab { padding: 4px 8px; } .info { max-height: 70px; } }
+</style>
+<header><b>Kitchen Cabinet Builder</b><button class="nav" data-go="home">Cabinets</button><button class="nav" data-go="layout">3D layout</button><button class="nav" data-go="cut">Cut list</button></header>
+<div class="screen" id="home"></div>
+<div class="screen" id="cut"></div>
+
+<div class="main">
+  <div class="form" id="fields"></div>
+  <div class="preview">
+    <div class="bar">
+      <button class="tab on" data-view="3d">3D</button>
+      <button class="tab" data-view="top">Top</button>
+      <button class="tab" data-view="front">Front</button>
+      <button class="tab" data-view="back">Back</button>
+      <button class="tab" data-view="left">Left side</button>
+      <button class="tab" data-view="right">Right side</button>
+      <span class="sp"></span>
+      <label class="chk"><input type="checkbox" id="inside"> See-through doors</label>
+    </div>
+    <div class="wrap" id="wrap">
+      <canvas id="gl"></canvas>
+      <canvas id="cv"></canvas>
+      <div class="empty" id="empty" style="display:none"></div>
+      <div class="hint" id="hint">Drag to rotate &middot; wheel to zoom &middot; double-click to reset</div>
+    </div>
+    <div class="info" id="info"></div>
+  </div>
+</div>
+<div class="buttons">
+  <button class="btn" id="cancel">Cancel</button>
+  <button class="btn ok" id="ok">OK</button>
+</div>
+
+<div id="modal" hidden></div>
+<script>
+// Part names, sizes, materials and edging: a port of the *_def and build_* functions in main.rb.
+var T=18,G=9,LIP=1,GAP=2,STRIP=80,BSTRIP=80,DEPTH=560,HDEPTH=280,TDEPTH=600,RAIL=13.5;
+var WHITE='White particle board',PLY='Plywood',DOOR='Light grey particle board',WATER='Waterproof Board',DPLY='Drawer plywood';
+var HANDLES={bar:{label:'Bar handle',l:160,w:12,pr:35},round:{label:'Round bar handle',l:160,w:12,pr:35},plate:{label:'Flat plate pull',l:160,w:30,pr:10},knob:{label:'Knob',l:null,w:32,pr:28}};
+function prefix(p){if(p.fridge)return'Fridge '+p.w;if(p.tall)return'Oven-Microwave '+p.w;if(p.corner)return p.corner+p.w;if(p.open)return'O'+p.w;return p.sink?'S'+p.w:String(p.w)}
+function cornerFixed(p){return p.level==='high'?p.d+T+30:608}
+function doorFin(w,h,cf){if(cf)return[1,w-cf-2-GAP,h-2*GAP];return w<=550?[1,w-2*GAP,h-2*GAP]:[2,(w-3*GAP)/2,h-2*GAP]}
+function insetFin(w,ch){var c=w-2*T;return w<=550?[1,c-2*GAP,ch-2*GAP]:[2,(c-3*GAP)/2,ch-2*GAP]}
+function drawerG(w,h,d,n,mbh,mlen,inset){
+  var fh=(h-(n+1)*GAP)/n,fit=inset?fh-2*GAP:fh-2*(T-GAP),fo=inset?T:0,bh=mbh!=null?mbh:Math.max(Math.min(Math.floor(fh-40),200),100);
+  if(mbh!=null&&(bh<100||bh>200))return{err:'Drawer-box panel height must be between 100 and 200 mm.'};
+  if(bh>fit)return{err:n+' drawers at '+h+' mm height give drawer faces of '+Math.round(fh*10)/10+' mm. A '+bh+' mm drawer box does not fit them with clearance to the bottom panel and top strip (largest that fits: '+Math.floor(fit)+' mm). Use fewer drawers, a taller cabinet or a smaller box height.'};
+  var max=d-22-fo,len=mlen!=null?mlen:d-60-fo;
+  if(len<100||len>max)return{err:'Drawer side length must be between 100 and '+max+' mm (the back panel starts at '+max+' mm).'};
+  var bw=w-2*T-2*RAIL,fl=bw-2*T;
+  if(fl<50)return{err:'Cabinet '+w+' mm is too narrow for a drawer box.'};
+  return{n:n,faceW:inset?w-2*T-2*GAP:w-2*GAP,faceH:fh,bh:bh,len:len,flen:fl,plen:len-2*T+18,pw:bw-2*T+18};
+}
+function parts(p){
+  var out=[],d=p.d,w=p.w,h=p.h,fy=d-22,len=w-2*T,pre=prefix(p),mat=p.sink?WATER:WHITE;
+  function add(name,qty,l,wd,t,m,fl,fw,edge){if(qty>0)out.push({name:name,qty:qty,l:l,w:wd,t:t,mat:m,fl:fl,fw:fw,edge:edge})}
+  function shelf(n){add(pre+' shelf',n,len,p.inset?fy-T:(p.sink?d:fy),T,mat,len,p.inset?fy-T:(p.sink?d:fy),'none')}
+  function door(bottom){
+    var f=p.inset?insetFin(w,p.fridge?p.th:(bottom?p.h1:p.h4)):doorFin(w,h,p.corner?cornerFixed(p):null);
+    add(pre+(bottom?' bottom door':' door'),f[0],f[2]-2*LIP,f[1]-2*LIP,T,DOOR,f[2],f[1],'1mm all round')}
+  function drawers(g){
+    add(w+' drawer face',g.n,g.faceH-2*LIP,g.faceW-2*LIP,T,DOOR,g.faceH,g.faceW,'1mm all round');
+    add(w+' drawer sides',2*g.n,g.len,g.bh,T,mat,g.len,g.bh,'none');
+    add(w+' drawer front',g.n,g.flen,g.bh,T,mat,g.flen,g.bh,'none');
+    add(w+' drawer back',g.n,g.flen,g.bh,T,mat,g.flen,g.bh,'none');
+    add(w+' drawer bottom',g.n,g.plen,g.pw,3,DPLY,g.plen,g.pw,'none')}
+  function side(name,qty,sh){add(name,qty,sh,d,T,mat,sh,d+LIP,'front height edge')}
+  function board(name,dp){add(pre+' '+name,1,len,dp,T,WHITE,len,dp+LIP,'front edge')}
+  function wide(name){add(pre+' '+name,1,w,d,T,WHITE,w,d+LIP,'front edge')}
+  var sw0=p.tsw||STRIP,bs=p.bsw||BSTRIP;
+  function bstrip(n){add(pre+' back strip',n,len,bs,T,mat,len,bs+LIP,'one visible long edge')}
+  function ply(name,hh){add(pre+' '+name,1,hh,w-2*G,3,PLY,hh,w-2*G,'none')}
+  if(p.fridge){
+    var sh=p.opt==='B'?h-T:h;
+    side(pre+' Left Full-Height Side Panel',1,sh);side(pre+' Right Full-Height Side Panel',1,sh);
+    if(p.opt==='B')wide('Base Board');
+    board('Top Cabinet Bottom Board',d);board('Top Cabinet Top Board',d);ply('Top Cabinet Back Panel',p.th+2*G);bstrip(2);
+    if(p.shelves>0)shelf(p.shelves);if(p.doors!==false)door(false);
+  }else if(p.tall){
+    var th=p.opt==='B'?h-T:h;
+    side(pre+' Left Full-Height Side Panel',1,th);side(pre+' Right Full-Height Side Panel',1,th);
+    ply('Back Panel (full height)',h-2*T+2*G);
+    if(p.opt==='B')wide('Bottom Cabinet Bottom Board');else board('Bottom Cabinet Bottom Board',d);
+    board('Division Board 1 (Bottom Cabinet - Oven)',fy);board('Division Board 2 (Oven - Microwave)',fy);board('Division Board 3 (Microwave - Top Cabinet)',fy);
+    board('Top Cabinet Top Board',d);bstrip(3);
+    shelf((p.s1shelves||0)+(p.shelves||0));
+    if(p.s1==='drawer')drawers(drawerG(w,p.h1,d,p.drawers,null,null,true));else door(true);
+    door(false);
+  }else{
+    var high=p.level==='high',A=p.opt==='A',bw=A?len:w;
+    side(pre+' sides',2,A?h:h-T);
+    add(pre+' bottom',1,bw,d,T,mat,bw,d,'all round (not added to cut list)');
+    var sw=high?d:sw0;
+    add(pre+' top strip',high?1:2,len,sw,T,mat,len,high?d:sw0+LIP,'one visible long edge');
+    bstrip(p.sink?1:2);
+    if(!p.sink)ply('back',high?h-2*T+2*G:h-(T-G));
+    if(!p.drawer)shelf(p.shelves||0);
+    if(p.corner){
+      var cf=cornerFixed(p),f1=p.f1||100,f2=f1-2,fh=h-2*GAP;
+      add(pre+' fixed panel',1,h-2*LIP,cf-2*LIP,T,DOOR,h,cf,'1mm all round');
+      door(false);
+      add(pre+' filler 2',1,fh-2*LIP,f2-2*LIP,T,DOOR,fh,f2,'1mm all round');
+      add(pre+' filler 1',1,h,f1,T,WHITE,h,f1+LIP,'one visible long edge');
+    }else if(p.drawer)drawers(drawerG(w,h,d,p.drawers,p.dbh,p.dlen,false));
+    else if(!p.open)door(false);
+  }
+  return out;
+}
+function hardware(p){
+  var hd=p.handle;if(!hd||p.corner||(p.fridge&&p.doors===false))return null;
+  var n;if(p.tall)n=(p.s1==='drawer'?p.drawers:insetFin(p.w,p.h1)[0])+insetFin(p.w,p.h4)[0];
+  else if(p.drawer)n=p.drawers;else if(p.open)n=0;else if(p.fridge)n=insetFin(p.w,p.th)[0];else n=doorFin(p.w,p.h)[0];
+  if(!n)return null;
+  return{qty:n,desc:hd.type==='knob'?'Knob diameter '+hd.w+' x projection '+hd.pr+' mm':HANDLES[hd.type].label+' '+hd.l+' x '+hd.w+' x '+hd.pr+' mm (length x width x projection)'};
+}
+</script>
+<script>
+(function () {
+  'use strict';
+
+  // ---- Specification (mirrors the constants in main.rb; millimetres) -------------------------------------------
+  var T = 18, PLY_T = 3, GROOVE_W = 4, GROOVE_D = 9, GROOVE_OFFSET = 18, STRIP_W = 80, BACK_STRIP_H = 80;
+  var DOOR_T = 18, DOOR_GAP = 2, DOOR_SPLIT = 550, DOOR_MAX = 550, DEPTH = 560, HIGH_DEPTH = 280, TALL_DEPTH = 600;
+  var MIN_WIDTH = 150, MAX_WIDTH = 1200, MIN_HEIGHT = 300, MAX_HEIGHT = 2700, MIN_DEPTH = 300, MAX_DEPTH = 800;
+  var CORNER_FIXED_W = 608, CORNER_DOOR_GAP = 2, CORNER_CLEAR = 30, CORNER_MIN_W = 900, HIGH_CORNER_MIN_W = 600;
+  var FILLER1_L = 100, FILLER_T = 18, FILLER_DIFF = 2, FILLER1_MIN = 30, FILLER1_MAX = 300;
+  var DRAWER_T = 18, DRAWER_RAIL = 13.5, DRAWER_MIN_H = 100, DRAWER_MAX_H = 200, DRAWER_AUTO_GAP = 60, MAX_DRAWERS = 6;
+  var DRAWER_GROOVE_D = 9, DRAWER_GROOVE_BOT = 18, DRAWER_PLY_T = 3;
+  var HANDLE_EDGE_INSET = 40, HANDLE_TOP_INSET = 50, HANDLE_END_INSET = 50, HANDLE_DROP = 40, HANDLE_MARGIN = 5;
+  var FRIDGE_MAX_H = 2700;
+  var TOKEN = /^(?:[oOsSdDcC]|[cC][mM])?\d+(\.\d+)?$/;
+  var NUMBER = /^\d+(\.\d+)?$/;
+
+  // The same colours the extension gives its materials in SketchUp.
+  var COLORS = { white: '#ffffff', water: '#b0d0d6', ply: '#808080', door: '#c8c8c8', dply: '#919191', handle: '#787c82' };
+  var SEE_THROUGH = { door: 1 };
+
+  var spec = null, inputs = [], view = '3d';
+  var cam = { yaw: 32, pitch: 24, zoom: 1 };
+  var cache = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d'), glc = $('gl');
+
+  // ---- Small helpers ------------------------------------------------------------------------------------------------
+  function num(s) { var t = String(s == null ? '' : s).trim(); return NUMBER.test(t) ? parseFloat(t) : null; }
+  function intval(s) { var t = String(s == null ? '' : s).trim(); return /^\d+$/.test(t) ? parseInt(t, 10) : null; }
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function fmt(v) { return Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1); }
+  function boxes() {
+    var a = [];
+    a.add = function (x, y, z, dx, dy, dz, m, cyl) { if (dx > 0.01 && dy > 0.01 && dz > 0.01) a.push({ x: x, y: y, z: z, dx: dx, dy: dy, dz: dz, m: m, cyl: cyl || null }); };
+    return a;
+  }
+
+  // ---- Geometry ports ------------------------------------------------------------------------------------------------
+  function frontY(d) { return d - GROOVE_OFFSET - GROOVE_W; }
+  function rearY(d) { return d - GROOVE_OFFSET; }
+
+  function shelfLayout(n, h, sink, sw) {
+    var top = sink ? h - (sw || STRIP_W) : h - T, clear = top - T, opening = (clear - n * T) / (n + 1), zs = [];
+    for (var i = 1; i <= n; i++) zs.push(T + i * opening + (i - 1) * T);
+    return { opening: opening, zs: zs };
+  }
+
+  function doorDims(w, h, cornerFixed) {
+    if (cornerFixed) return { count: 1, w: w - cornerFixed - CORNER_DOOR_GAP - DOOR_GAP, h: h - 2 * DOOR_GAP };
+    if (w <= DOOR_SPLIT) return { count: 1, w: w - 2 * DOOR_GAP, h: h - 2 * DOOR_GAP };
+    return { count: 2, w: (w - 3 * DOOR_GAP) / 2, h: h - 2 * DOOR_GAP };
+  }
+  function insetDoorDims(w, clearH) {
+    var clear = w - 2 * T;
+    if (w <= DOOR_SPLIT) return { count: 1, w: clear - 2 * DOOR_GAP, h: clearH - 2 * DOOR_GAP };
+    return { count: 2, w: (clear - 3 * DOOR_GAP) / 2, h: clearH - 2 * DOOR_GAP };
+  }
+
+  function drawerGeometry(w, h, d, n, manualBh, manualLen, inset) {
+    var faceH = (h - (n + 1) * DOOR_GAP) / n;
+    var maxFit = inset ? faceH - 2 * DOOR_GAP : faceH - 2 * (T - DOOR_GAP);
+    var fo = inset ? DOOR_T : 0, bh;
+    if (manualBh != null) {
+      bh = manualBh;
+      if (bh < DRAWER_MIN_H || bh > DRAWER_MAX_H) return { err: 'Drawer-box height must be ' + DRAWER_MIN_H + '-' + DRAWER_MAX_H + ' mm.' };
+    } else {
+      bh = Math.max(Math.min(Math.floor(faceH - 40), DRAWER_MAX_H), DRAWER_MIN_H);
+    }
+    if (bh > maxFit) return { err: n + ' drawers at ' + h + ' mm give drawer faces of ' + r1(faceH) + ' mm - the drawer box does not fit (largest that fits: ' + Math.floor(maxFit) + ' mm). Use fewer drawers or a taller cabinet.' };
+    var maxLen = d - GROOVE_OFFSET - GROOVE_W - fo;
+    var len = manualLen != null ? manualLen : d - DRAWER_AUTO_GAP - fo;
+    if (len < 100 || len > maxLen) return { err: 'Drawer side length must be between 100 and ' + maxLen + ' mm.' };
+    var bw = w - 2 * T - 2 * DRAWER_RAIL, flen = bw - 2 * DRAWER_T;
+    if (flen < 50) return { err: 'Cabinet ' + w + ' mm is too narrow for a drawer box.' };
+    return { g: { n: n, faceW: inset ? w - 2 * T - 2 * DOOR_GAP : w - 2 * DOOR_GAP, faceH: faceH, bh: bh, len: len, bw: bw, flen: flen,
+                  fo: fo, faceX: inset ? T + DOOR_GAP : DOOR_GAP, faceY: inset ? 0 : -DOOR_T, fz0: inset ? T + DOOR_GAP : DOOR_GAP,
+                  x0: T + DRAWER_RAIL, plen: len - 2 * DRAWER_T + 2 * DRAWER_GROOVE_D, pw: bw - 2 * DRAWER_T + 2 * DRAWER_GROOVE_D } };
+  }
+
+  function addDrawers(o, g) {
+    for (var i = 1; i <= g.n; i++) {
+      var fz = g.fz0 + (i - 1) * (g.faceH + DOOR_GAP);
+      var bz = fz + (g.faceH - g.bh) / 2;
+      o.add(g.faceX, g.faceY, fz, g.faceW, DOOR_T, g.faceH, 'door');
+      o.add(g.x0, g.fo, bz, DRAWER_T, g.len, g.bh, 'white');
+      o.add(g.x0 + g.bw - DRAWER_T, g.fo, bz, DRAWER_T, g.len, g.bh, 'white');
+      o.add(g.x0 + DRAWER_T, g.fo, bz, g.flen, DRAWER_T, g.bh, 'white');
+      o.add(g.x0 + DRAWER_T, g.fo + g.len - DRAWER_T, bz, g.flen, DRAWER_T, g.bh, 'white');
+      o.add(g.x0 + DRAWER_T - DRAWER_GROOVE_D, g.fo + DRAWER_T - DRAWER_GROOVE_D, bz + DRAWER_GROOVE_BOT, g.pw, g.plen, DRAWER_PLY_T, 'dply');
+    }
+  }
+
+  // Handle: centred at (cx, y, cz) on the door face, reaching towards -Y by its projection.
+  function addHandle(o, hd, cx, y, cz, vertical) {
+    var u = function (u0, u1, v0, v1, y0, y1, round) { // u = along the handle, v = across it
+      if (vertical) o.add(cx + v0, y0, cz + u0, v1 - v0, y1 - y0, u1 - u0, 'handle', round ? 'z' : null);
+      else o.add(cx + u0, y0, cz + v0, u1 - u0, y1 - y0, v1 - v0, 'handle', round ? 'x' : null);
+    };
+    var l = hd.l, w = hd.w, pr = hd.pr;
+    if (hd.type === 'knob') { o.add(cx - w / 2, y - pr, cz - w / 2, w, pr, w, 'handle', 'y'); return; }
+    if (hd.type === 'plate') { u(-l / 2, l / 2, -w / 2, w / 2, y - pr, y); return; }
+    var post = 10, round = hd.type === 'round', pv = round ? post / 2 : w / 2;
+    u(-l / 2, l / 2, -w / 2, w / 2, y - pr, y - pr + w, round);
+    u(-l / 2, -l / 2 + post, -pv, pv, y - (pr - w), y);
+    u(l / 2 - post, l / 2, -pv, pv, y - (pr - w), y);
+  }
+
+  // faces: [{x0,x1,z0,z1,edge:'right'|'left'|'center', y, id}]. Returns {items} or {err}.
+  function layoutHandles(hd, faces) {
+    var knob = hd.type === 'knob', vertical = knob || hd.orient === 'V';
+    var hx = knob ? hd.w / 2 : (vertical ? hd.w / 2 : hd.l / 2);
+    var hz = knob ? hd.w / 2 : (vertical ? hd.l / 2 : hd.w / 2);
+    var items = [];
+    for (var i = 0; i < faces.length; i++) {
+      var f = faces[i], cx, cz;
+      if (f.edge === 'center') { cx = (f.x0 + f.x1) / 2; cz = (f.z0 + f.z1) / 2; }
+      else {
+        var edgeX = f.edge === 'right' ? f.x1 : f.x0, dir = f.edge === 'right' ? -1 : 1;
+        if (vertical) { cx = edgeX + dir * HANDLE_EDGE_INSET; cz = f.z1 - HANDLE_TOP_INSET - hz; }
+        else { cx = edgeX + dir * (HANDLE_END_INSET + hx); cz = f.z1 - HANDLE_DROP; }
+      }
+      cx += hd.ox || 0; cz += hd.oz || 0;
+      if (cx - hx < f.x0 + HANDLE_MARGIN || cx + hx > f.x1 - HANDLE_MARGIN || cz - hz < f.z0 + HANDLE_MARGIN || cz + hz > f.z1 - HANDLE_MARGIN)
+        return { err: 'The handle does not fit on ' + (f.name || 'a door') + ' (' + r1(f.x1 - f.x0) + ' x ' + r1(f.z1 - f.z0) + ' mm) with ' + HANDLE_MARGIN + ' mm clear of its edges.' };
+      items.push({ cx: cx, cz: cz, vertical: vertical, y: f.y });
+    }
+    return { items: items };
+  }
+
+  function addHandles(o, hd, faces, warn) {
+    var r = layoutHandles(hd, faces);
+    if (r.err) { warn.push(r.err); return; }
+    r.items.forEach(function (it) { addHandle(o, hd, it.cx, it.y, it.cz, it.vertical); });
+  }
+
+  // ---- Standard cabinets ---------------------------------------------------------------------------------------------
+  function fixedW(p) { return p.level === 'high' ? p.d + DOOR_T + CORNER_CLEAR : CORNER_FIXED_W; }
+  function filler1L(p) { return p.f1 || FILLER1_L; }
+
+  function buildStd(p, warn) {
+    var tsw = p.tsw || STRIP_W, bsh = p.bsw || BACK_STRIP_H;
+    var o = boxes(), w = p.w, h = p.h, d = p.d, fy = frontY(d), ry = rearY(d);
+    var high = p.level === 'high', mat = p.sink ? 'water' : 'white';
+    var sh = p.opt === 'A' ? h : h - T, sz = p.opt === 'A' ? 0 : T;
+    var bw = p.opt === 'A' ? w - 2 * T : w, bx = p.opt === 'A' ? T : 0, len = w - 2 * T;
+    o.add(bx, 0, 0, bw, d, T, mat);
+    o.add(0, 0, sz, T, d, sh, mat);
+    o.add(w - T, 0, sz, T, d, sh, mat);
+    if (high) {
+      o.add(T, 0, h - T, len, d, T, mat);
+      o.add(T, ry, T, len, T, bsh, mat);
+      o.add(T, ry, h - T - bsh, len, T, bsh, mat);
+      o.add(GROOVE_D, fy, T - GROOVE_D, w - 2 * GROOVE_D, PLY_T, h - 2 * T + 2 * GROOVE_D, 'ply');
+    } else if (p.sink) {
+      var tz = h - tsw;
+      o.add(T, 0, tz, len, T, tsw, mat);
+      o.add(T, d - T, tz, len, T, tsw, mat);
+      o.add(T, d - T, T, len, T, bsh, mat);
+    } else {
+      o.add(T, 0, h - T, len, tsw, T, mat);
+      o.add(T, fy - tsw, h - T, len, tsw, T, mat);
+      o.add(T, ry, T, len, T, bsh, mat);
+      o.add(T, ry, h - bsh, len, T, bsh, mat);
+      o.add(GROOVE_D, fy, T - GROOVE_D, w - 2 * GROOVE_D, PLY_T, h - (T - GROOVE_D), 'ply');
+    }
+    if (!p.drawer && p.shelves > 0) {
+      var sd = p.sink ? d : fy;
+      shelfLayout(p.shelves, h, p.sink, p.tsw).zs.forEach(function (z) { o.add(T, 0, z, len, sd, T, mat); });
+    }
+
+    if (p.corner) {
+      var fw = fixedW(p), dd = doorDims(w, h, fw), a = p.corner === 'C' ? w - fw : fw, setback = fw - DOOR_T - d;
+      var f1 = filler1L(p), f2 = f1 - FILLER_DIFF, fx, dx, f2x, f1x;
+      if (p.corner === 'C') { fx = a; dx = DOOR_GAP; f2x = a + setback; f1x = f2x + FILLER_T; }
+      else { fx = 0; dx = fw + CORNER_DOOR_GAP; f2x = a - FILLER_T - setback; f1x = f2x - FILLER_T; }
+      o.add(fx, -DOOR_T, 0, fw, DOOR_T, h, 'door');
+      o.add(dx, -DOOR_T, DOOR_GAP, dd.w, DOOR_T, dd.h, 'door');
+      o.add(f2x, -DOOR_T - f2, DOOR_GAP, FILLER_T, f2, h - 2 * DOOR_GAP, 'door');
+      o.add(f1x, -DOOR_T - f1, 0, FILLER_T, f1, h, 'white');
+    } else if (p.drawer) {
+      var r = drawerGeometry(w, h, d, p.drawers, p.dbh, p.dlen, false);
+      if (r.err) { warn.push(r.err); o.add(DOOR_GAP, -DOOR_T, DOOR_GAP, w - 2 * DOOR_GAP, DOOR_T, h - 2 * DOOR_GAP, 'door'); }
+      else {
+        addDrawers(o, r.g);
+        if (p.handle) {
+          var faces = [];
+          for (var i = 1; i <= r.g.n; i++) {
+            var fz = DOOR_GAP + (i - 1) * (r.g.faceH + DOOR_GAP);
+            faces.push({ x0: DOOR_GAP, x1: DOOR_GAP + r.g.faceW, z0: fz, z1: fz + r.g.faceH, edge: 'center', y: -DOOR_T, name: 'drawer ' + i });
+          }
+          addHandles(o, p.handle, faces, warn);
+        }
+      }
+    } else if (!p.open) {
+      var dm = doorDims(w, h), faces2 = [];
+      o.add(DOOR_GAP, -DOOR_T, DOOR_GAP, dm.w, DOOR_T, dm.h, 'door');
+      faces2.push({ x0: DOOR_GAP, x1: DOOR_GAP + dm.w, z0: DOOR_GAP, z1: DOOR_GAP + dm.h, edge: 'right', y: -DOOR_T, name: 'door 1' });
+      if (dm.count === 2) {
+        var x2 = DOOR_GAP + dm.w + DOOR_GAP;
+        o.add(x2, -DOOR_T, DOOR_GAP, dm.w, DOOR_T, dm.h, 'door');
+        faces2.push({ x0: x2, x1: x2 + dm.w, z0: DOOR_GAP, z1: DOOR_GAP + dm.h, edge: 'left', y: -DOOR_T, name: 'door 2' });
+      }
+      if (p.handle) addHandles(o, p.handle, faces2, warn);
+    }
+    return o;
+  }
+
+  // ---- Tall units ----------------------------------------------------------------------------------------------------
+  function buildFridge(p, warn) {
+    var tsw = p.tsw || STRIP_W, bsh = p.bsw || BACK_STRIP_H;
+    var o = boxes(), w = p.w, h = p.h, d = p.d, fy = frontY(d), ry = rearY(d), len = w - 2 * T;
+    var base = p.opt === 'B' ? T : 0, zb = p.fh + base;
+    var sh = p.opt === 'B' ? h - T : h, sz = p.opt === 'B' ? T : 0;
+    o.add(0, 0, sz, T, d, sh, 'white');
+    o.add(w - T, 0, sz, T, d, sh, 'white');
+    if (p.opt === 'B') o.add(0, 0, 0, w, d, T, 'white');
+    o.add(T, 0, zb, len, d, T, 'white');
+    o.add(T, 0, h - T, len, d, T, 'white');
+    o.add(GROOVE_D, fy, zb + T - GROOVE_D, w - 2 * GROOVE_D, PLY_T, p.th + 2 * GROOVE_D, 'ply');
+    o.add(T, ry, zb + T, len, T, bsh, 'white');
+    o.add(T, ry, h - T - bsh, len, T, bsh, 'white');
+    var n = p.shelves, opening = (p.th - n * T) / (n + 1);
+    for (var i = 1; i <= n; i++) o.add(T, DOOR_T, zb + T + i * opening + (i - 1) * T, len, fy - DOOR_T, T, 'white');
+    if (p.doors) {
+      var dm = insetDoorDims(w, p.th), z = zb + T + DOOR_GAP, faces = [], xa = T + DOOR_GAP;
+      o.add(xa, 0, z, dm.w, DOOR_T, dm.h, 'door');
+      faces.push({ x0: xa, x1: xa + dm.w, z0: z, z1: z + dm.h, edge: 'right', y: 0, name: 'door 1' });
+      if (dm.count === 2) {
+        var x2 = xa + dm.w + DOOR_GAP;
+        o.add(x2, 0, z, dm.w, DOOR_T, dm.h, 'door');
+        faces.push({ x0: x2, x1: x2 + dm.w, z0: z, z1: z + dm.h, edge: 'left', y: 0, name: 'door 2' });
+      }
+      if (p.handle) addHandles(o, p.handle, faces, warn);
+    }
+    return o;
+  }
+
+  function buildTall(p, warn) {
+    var tsw = p.tsw || STRIP_W, bsh = p.bsw || BACK_STRIP_H;
+    var o = boxes(), w = p.w, d = p.d, fy = frontY(d), ry = rearY(d), len = w - 2 * T, h = p.h;
+    var za = T + p.h1, zb = za + T + p.h2, zc = zb + T + p.h3, zt = zc + T + p.h4;
+    var sh = p.opt === 'B' ? h - T : h, sz = p.opt === 'B' ? T : 0;
+    o.add(0, 0, sz, T, d, sh, 'white');
+    o.add(w - T, 0, sz, T, d, sh, 'white');
+    o.add(GROOVE_D, fy, T - GROOVE_D, w - 2 * GROOVE_D, PLY_T, h - 2 * T + 2 * GROOVE_D, 'ply');
+    if (p.opt === 'B') o.add(0, 0, 0, w, d, T, 'white'); else o.add(T, 0, 0, len, d, T, 'white');
+    [za, zb, zc].forEach(function (z) { o.add(T, 0, z, len, fy, T, 'white'); });
+    o.add(T, 0, zt, len, d, T, 'white');
+    o.add(T, ry, T, len, T, bsh, 'white');
+    o.add(T, ry, zb + T / 2 - bsh / 2, len, T, bsh, 'white');
+    o.add(T, ry, zt - bsh, len, T, bsh, 'white');
+    [[p.n1, T, p.h1], [p.n4, zc + T, p.h4]].forEach(function (s) {
+      var n = s[0], opening = (s[2] - n * T) / (n + 1);
+      for (var i = 1; i <= n; i++) o.add(T, DOOR_T, s[1] + i * opening + (i - 1) * T, len, fy - DOOR_T, T, 'white');
+    });
+    var faces = [], xa = T + DOOR_GAP;
+    if (p.s1 === 'drawer') {
+      var r = drawerGeometry(w, p.h1, d, p.drawers, null, null, true);
+      if (r.err) { warn.push('Bottom cabinet: ' + r.err); }
+      else {
+        addDrawers(o, r.g);
+        for (var i = 1; i <= r.g.n; i++) {
+          var fz = r.g.fz0 + (i - 1) * (r.g.faceH + DOOR_GAP);
+          faces.push({ x0: r.g.faceX, x1: r.g.faceX + r.g.faceW, z0: fz, z1: fz + r.g.faceH, edge: 'center', y: 0, name: 'drawer ' + i });
+        }
+      }
+    } else {
+      var d1 = insetDoorDims(w, p.h1), z1 = T + DOOR_GAP;
+      o.add(xa, 0, z1, d1.w, DOOR_T, d1.h, 'door');
+      faces.push({ x0: xa, x1: xa + d1.w, z0: z1, z1: z1 + d1.h, edge: 'right', y: 0, name: 'bottom door 1' });
+      if (d1.count === 2) {
+        var x2 = xa + d1.w + DOOR_GAP;
+        o.add(x2, 0, z1, d1.w, DOOR_T, d1.h, 'door');
+        faces.push({ x0: x2, x1: x2 + d1.w, z0: z1, z1: z1 + d1.h, edge: 'left', y: 0, name: 'bottom door 2' });
+      }
+    }
+    var d4 = insetDoorDims(w, p.h4), z4 = zc + T + DOOR_GAP;
+    o.add(xa, 0, z4, d4.w, DOOR_T, d4.h, 'door');
+    faces.push({ x0: xa, x1: xa + d4.w, z0: z4, z1: z4 + d4.h, edge: 'right', y: 0, name: 'top door 1' });
+    if (d4.count === 2) {
+      var x4 = xa + d4.w + DOOR_GAP;
+      o.add(x4, 0, z4, d4.w, DOOR_T, d4.h, 'door');
+      faces.push({ x0: x4, x1: x4 + d4.w, z0: z4, z1: z4 + d4.h, edge: 'left', y: 0, name: 'top door 2' });
+    }
+    if (p.handle) addHandles(o, p.handle, faces, warn);
+    return o;
+  }
+
+  function stripVal(s, name, warn) {
+    var t = String(s == null ? '' : s).trim(), x = num(t);
+    if (!t) return null;
+    if (x == null || x < 40 || x > 200) { warn.push(name + ' width must be between 40 and 200 mm, or blank for 80.'); return null; }
+    return Math.round(x);
+  }
+
+  // ---- Reading the form ----------------------------------------------------------------------------------------------
+  function values() {
+    var v = {};
+    spec.keys.forEach(function (k, i) { v[k] = inputs[i] ? inputs[i].value : ''; });
+    return v;
+  }
+
+  function handleFrom(label) {
+    var key = null;
+    Object.keys(spec.handleTypes).forEach(function (k) { if (spec.handleTypes[k].label === label) key = k; });
+    if (!key) return null;
+    var ty = spec.handleTypes[key], prev = spec.handle, same = prev && prev.type === key;
+    return { type: key, orient: prev ? prev.orient : 'V', l: ty.l == null ? null : (same && prev.l ? prev.l : ty.l),
+             w: same && prev.w ? prev.w : ty.w, pr: same && prev.pr ? prev.pr : ty.pr, ox: prev ? prev.ox : 0, oz: prev ? prev.oz : 0 };
+  }
+
+  function parseToken(tok) {
+    var kind;
+    if (/^[cC][mM]/.test(tok)) kind = 'cornerm';
+    else {
+      var c = tok.charAt(0).toLowerCase();
+      kind = { o: 'open', s: 'sink', d: 'drawer', c: 'corner' }[c] || 'std';
+    }
+    return { w: Math.round(parseFloat(tok.replace(/^[a-zA-Z]+/, ''))), kind: kind };
+  }
+  function labelOf(c) { return { std: '', sink: 'S', drawer: 'D', open: 'O', corner: 'C', cornerm: 'CM' }[c.kind] + c.w; }
+
+  function rotPt(x, y, ang) {
+    var a = ang * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
+    return [x * c - y * s, x * s + y * c];
+  }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function place(list, ox, oy, ang, shiftY) {
+    return list.map(function (b) {
+      var y0 = b.y + shiftY;
+      var cs = [[b.x, y0], [b.x + b.dx, y0], [b.x, y0 + b.dy], [b.x + b.dx, y0 + b.dy]].map(function (q) {
+        var r = rotPt(q[0], q[1], ang); return [r[0] + ox, r[1] + oy];
+      });
+      var xs = cs.map(function (q) { return q[0]; }), ys = cs.map(function (q) { return q[1]; });
+      var x = Math.min.apply(null, xs), y = Math.min.apply(null, ys);
+      return { x: r3(x), y: r3(y), z: b.z, dx: r3(Math.max.apply(null, xs) - x), dy: r3(Math.max.apply(null, ys) - y), dz: b.dz, m: b.m,
+               cyl: b.cyl ? (Math.abs(Math.round(ang / 90)) % 2 === 1 ? { x: 'y', y: 'x', z: 'z' }[b.cyl] : b.cyl) : null };
+    });
+  }
+
+  function computeStd(v) {
+    var out = { boxes: [], tags: [], warn: [], note: [], info: '' };
+    var high = spec.level === 'high';
+    var toks = String(v.widths || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    var cabs = [], bad = [];
+    toks.forEach(function (t) { if (TOKEN.test(t)) cabs.push(parseToken(t)); else bad.push(t); });
+    if (bad.length) out.warn.push('Not a valid length: ' + bad.join(', ') + ' (numbers only; S = sink, D = drawer, O = open, C / CM = corner)');
+    if (!cabs.length) { out.empty = 'Type the cabinet width(s) to see them here, for example  600, 500'; return out; }
+
+    var h = num(v.h);
+    if (h == null) { h = 720; out.note.push('Height not entered yet - showing 720 mm.'); }
+    else if (h < MIN_HEIGHT || h > MAX_HEIGHT) out.warn.push('Height must be between ' + MIN_HEIGHT + ' and ' + MAX_HEIGHT + ' mm.');
+    var d = num(v.d), dd = high ? HIGH_DEPTH : DEPTH;
+    if (d == null) { if (String(v.d || '').trim() !== '') out.warn.push('Depth must be a number in mm.'); d = dd; }
+    else if (d < (high ? 150 : MIN_DEPTH) || d > MAX_DEPTH) out.warn.push('Depth must be between ' + (high ? 150 : MIN_DEPTH) + ' and ' + MAX_DEPTH + ' mm.');
+    var opt = /^Option B/.test(v.opt || '') ? 'B' : 'A';
+    var n = intval(v.shelves); if (n == null || n > 6) { if (String(v.shelves || '').trim() !== '') out.warn.push('Shelves: a whole number from 0 to 6.'); n = 0; }
+    var anyDrawer = cabs.some(function (c) { return c.kind === 'drawer'; });
+    var nd = intval(v.drawers), dbh = num(v.dbh), dlen = num(v.dlen);
+    if (anyDrawer && (nd == null || nd < 1 || nd > MAX_DRAWERS)) { out.note.push('Number of drawers not entered - showing 3.'); nd = 3; }
+    var f1 = num(v.f1);
+    if (f1 != null && (f1 < FILLER1_MIN || f1 > FILLER1_MAX)) out.warn.push('Filler 1 length must be between ' + FILLER1_MIN + ' and ' + FILLER1_MAX + ' mm.');
+    var hd = handleFrom(v.handle);
+    var tsw = high ? null : stripVal(v.tsw, 'Top strip', out.warn), bsw = stripVal(v.bsw, 'Back strip', out.warn);
+
+    var total = 0, st = null, nextX = 0, level = spec.level;
+    cabs.forEach(function (c) {
+      var wd = c.w;
+      if (wd < MIN_WIDTH || wd > MAX_WIDTH) out.warn.push(labelOf(c) + ': lengths must be between ' + MIN_WIDTH + ' and ' + MAX_WIDTH + ' mm.');
+      var corner = c.kind === 'corner' ? 'C' : (c.kind === 'cornerm' ? 'CM' : null);
+      var minc = high ? HIGH_CORNER_MIN_W : CORNER_MIN_W;
+      if (corner && wd < minc) out.warn.push(labelOf(c) + ': a ' + (high ? 'high-level ' : '') + 'corner cabinet must be at least ' + minc + ' mm long.');
+      if (high && (c.kind === 'sink' || c.kind === 'drawer')) out.warn.push(labelOf(c) + ': high-level cabinets have no sink or drawer cabinets.');
+      total += wd;
+      var p = { level: level, w: wd, h: h, d: d, opt: opt, shelves: c.kind === 'drawer' ? 0 : n, sink: c.kind === 'sink', drawer: c.kind === 'drawer',
+                open: c.kind === 'open', corner: corner, drawers: nd, dbh: dbh, dlen: dlen, f1: (f1 && f1 >= FILLER1_MIN && f1 <= FILLER1_MAX) ? f1 : null, handle: corner ? null : hd, tsw: tsw, bsw: bsw };
+      if (!corner && !p.drawer && !p.open) {
+        var dm = doorDims(wd, h);
+        if (dm.w > DOOR_MAX) out.warn.push(labelOf(c) + ': doors would be ' + r1(dm.w) + ' mm wide (over the ' + DOOR_MAX + ' mm maximum).');
+      }
+      if (!p.drawer && n > 0) {
+        var sl = shelfLayout(n, h, p.sink, p.tsw);
+        if (sl.opening < 50) out.warn.push(labelOf(c) + ': ' + n + ' shelves leave openings of only ' + Math.round(sl.opening) + ' mm.');
+      }
+      var warnLocal = [];
+      var local = buildStd(p, warnLocal);
+      warnLocal.forEach(function (m) { out.warn.push(labelOf(c) + ': ' + m); });
+      var ox, oy, ang, shift = 0;
+      if (corner === 'C') {
+        if (st) { ox = st.x; oy = st.y; ang = st.ang; } else { ox = nextX; oy = 0; ang = 0; }
+        var lo = [wd - d, -DOOR_T - filler1L(p)], dv = rotPt(lo[0], lo[1], ang);
+        st = { x: ox + dv[0], y: oy + dv[1], ang: ang - 90 };
+      } else if (corner === 'CM') {
+        if (st) {
+          ang = st.ang - 90;
+          var lo2 = [d, -DOOR_T - filler1L(p)], dv2 = rotPt(lo2[0], lo2[1], ang);
+          ox = st.x - dv2[0]; oy = st.y - dv2[1];
+          var ev = rotPt(wd, 0, ang);
+          st = { x: ox + ev[0], y: oy + ev[1], ang: ang };
+        } else { ox = nextX; oy = 0; ang = 0; nextX += wd; }
+      } else if (st) {
+        ox = st.x; oy = st.y; ang = st.ang;
+        var sv = rotPt(wd, 0, ang);
+        st = { x: st.x + sv[0], y: st.y + sv[1], ang: st.ang };
+      } else { ox = nextX; oy = 0; ang = 0; nextX += wd; }
+      if (corner === 'C' && !out._cAdv) { /* straight run ends at the corner */ }
+      var placed = place(local, ox, oy, ang, shift);
+      var cen = rotPt(wd / 2, d / 2, ang);
+      out.boxes = out.boxes.concat(placed);
+      out.tags.push({ text: labelOf(c), cx: ox + cen[0], cy: oy + cen[1], ang: ang, x0: ox, w: wd, kind: c.kind });
+    });
+    out.info = cabs.length + ' cabinet' + (cabs.length === 1 ? '' : 's') + ': ' + cabs.map(labelOf).join(' + ') + ' = ' + total + ' mm long, ' + fmt(h) + ' mm high, ' + fmt(d) + ' mm deep'
+      + (high ? ' (high level - built 1150 mm above the floor)' : '');
+    return out;
+  }
+
+  function computeFridge(v) {
+    var out = { boxes: [], tags: [], warn: [], note: [], info: '' };
+    var w = num(v.w), d = num(v.d) || TALL_DEPTH, fh = num(v.fh), th = num(v.th), opt = /^Option B/.test(v.opt || '') ? 'B' : 'A';
+    if (w == null) { out.empty = 'Type the overall width to see the fridge unit here.'; return out; }
+    if (fh == null) { fh = 1800; out.note.push('Fridge opening height not entered yet - showing 1800 mm.'); }
+    if (th == null) { th = 500; out.note.push('Top cabinet height not entered yet - showing 500 mm.'); }
+    if (w < MIN_WIDTH || w > MAX_WIDTH) out.warn.push('Width must be between ' + MIN_WIDTH + ' and ' + MAX_WIDTH + ' mm.');
+    var total = fh + th + 2 * T + (opt === 'B' ? T : 0);
+    if (total > FRIDGE_MAX_H) out.warn.push('Overall height would be ' + total + ' mm - the maximum is ' + FRIDGE_MAX_H + ' mm.');
+    var n = intval(v.shelves); if (n == null || n > 6) n = 0;
+    var p = { w: w, h: total, d: d, fh: fh, th: th, opt: opt, shelves: n, doors: v.doors !== 'No', handle: handleFrom(v.handle), bsw: stripVal(v.bsw, 'Back strip', out.warn) };
+    var warn = [];
+    out.boxes = buildFridge(p, warn);
+    out.warn = out.warn.concat(warn);
+    out.tags.push({ text: 'Fridge ' + w, cx: w / 2, cy: d / 2, ang: 0, x0: 0, w: w, kind: 'fridge' });
+    out.info = 'Fridge unit ' + fmt(w) + ' wide x ' + fmt(d) + ' deep. Opening ' + fmt(w - 2 * T) + ' x ' + fmt(fh) + ' mm, top cabinet ' + fmt(th) + ' mm. Overall height ' + fmt(total) + ' mm.';
+    return out;
+  }
+
+  function computeTall(v) {
+    var out = { boxes: [], tags: [], warn: [], note: [], info: '' };
+    var w = num(v.w), d = num(v.d) || TALL_DEPTH, opt = /^Option B/.test(v.opt || '') ? 'B' : 'A';
+    if (w == null) { out.empty = 'Type the overall width to see the tall unit here.'; return out; }
+    var dflt = { h1: 600, h2: 600, h3: 400, h4: 500 }, hs = {}, missing = false;
+    ['h1', 'h2', 'h3', 'h4'].forEach(function (k) { var x = num(v[k]); if (x == null) { x = dflt[k]; missing = true; } hs[k] = x; });
+    if (missing) out.note.push('Some section heights are not entered yet - showing typical values.');
+    if (w < MIN_WIDTH || w > MAX_WIDTH) out.warn.push('Width must be between ' + MIN_WIDTH + ' and ' + MAX_WIDTH + ' mm.');
+    var total = hs.h1 + hs.h2 + hs.h3 + hs.h4 + 5 * T;
+    if (total > FRIDGE_MAX_H) out.warn.push('Overall height would be ' + total + ' mm - the maximum is ' + FRIDGE_MAX_H + ' mm.');
+    var s1 = v.s1 === 'Drawer' ? 'drawer' : 'door';
+    var nd = intval(v.drawers); if (s1 === 'drawer' && (nd == null || nd < 1 || nd > MAX_DRAWERS)) { nd = 3; out.note.push('Number of drawers not entered - showing 3.'); }
+    var n1 = s1 === 'drawer' ? 0 : (intval(v.n1) || 0), n4 = intval(v.n4) || 0;
+    var p = { w: w, d: d, h: total, h1: hs.h1, h2: hs.h2, h3: hs.h3, h4: hs.h4, s1: s1, drawers: nd, n1: Math.min(n1, 6), n4: Math.min(n4, 6), opt: opt, handle: handleFrom(v.handle), bsw: stripVal(v.bsw, 'Back strip', out.warn) };
+    var warn = [];
+    out.boxes = buildTall(p, warn);
+    out.warn = out.warn.concat(warn);
+    out.tags.push({ text: 'Tall ' + w, cx: w / 2, cy: d / 2, ang: 0, x0: 0, w: w, kind: 'tall' });
+    out.info = 'Microwave & oven tall unit ' + fmt(w) + ' wide x ' + fmt(d) + ' deep. Oven opening ' + fmt(hs.h2) + ' mm, microwave opening ' + fmt(hs.h3) + ' mm. Overall height ' + fmt(total) + ' mm.';
+    return out;
+  }
+
+  function compute() {
+    var v = values();
+    if (spec.kind === 'fridge') return computeFridge(v);
+    if (spec.kind === 'tall') return computeTall(v);
+    return computeStd(v);
+  }
+
+  // ---- Rendering ----------------------------------------------------------------------------------------------------
+  // WebGL (depth buffer, anti-aliasing, lighting, floor shadow, perspective 3D). If WebGL is not available the
+  // same scene is painted on the 2D canvas instead (flat shaded, painter's algorithm).
+  function hex(c) { return [parseInt(c.substr(1, 2), 16), parseInt(c.substr(3, 2), 16), parseInt(c.substr(5, 2), 16)]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function norm(a) { var l = Math.sqrt(dot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  var ELEVATION = { front: 1, back: 1, left: 1, right: 1 };
+
+  // Camera basis: c = direction from the model to the eye, r = screen right, u = screen up.
+  function basis() {
+    var yaw, pitch;
+    if (view === 'top') { yaw = 0; pitch = 90; }
+    else if (view === 'front') { yaw = 0; pitch = 0; }
+    else if (view === 'back') { yaw = 180; pitch = 0; }
+    else if (view === 'right') { yaw = 90; pitch = 0; }
+    else if (view === 'left') { yaw = -90; pitch = 0; }
+    else { yaw = cam.yaw; pitch = cam.pitch; }
+    var th = yaw * Math.PI / 180, ph = pitch * Math.PI / 180;
+    var c = [Math.sin(th) * Math.cos(ph), -Math.cos(th) * Math.cos(ph), Math.sin(ph)];
+    var r = [Math.cos(th), Math.sin(th), 0];
+    var u = [c[1] * r[2] - c[2] * r[1], c[2] * r[0] - c[0] * r[2], c[0] * r[1] - c[1] * r[0]];
+    return { c: c, r: r, u: u };
+  }
+
+  var FACES = [
+    { n: [0, -1, 0], v: function (b) { return [[b.x, b.y, b.z], [b.x + b.dx, b.y, b.z], [b.x + b.dx, b.y, b.z + b.dz], [b.x, b.y, b.z + b.dz]]; } },
+    { n: [0, 1, 0], v: function (b) { var y = b.y + b.dy; return [[b.x + b.dx, y, b.z], [b.x, y, b.z], [b.x, y, b.z + b.dz], [b.x + b.dx, y, b.z + b.dz]]; } },
+    { n: [-1, 0, 0], v: function (b) { return [[b.x, b.y + b.dy, b.z], [b.x, b.y, b.z], [b.x, b.y, b.z + b.dz], [b.x, b.y + b.dy, b.z + b.dz]]; } },
+    { n: [1, 0, 0], v: function (b) { var x = b.x + b.dx; return [[x, b.y, b.z], [x, b.y + b.dy, b.z], [x, b.y + b.dy, b.z + b.dz], [x, b.y, b.z + b.dz]]; } },
+    { n: [0, 0, -1], v: function (b) { return [[b.x, b.y + b.dy, b.z], [b.x + b.dx, b.y + b.dy, b.z], [b.x + b.dx, b.y, b.z], [b.x, b.y, b.z]]; } },
+    { n: [0, 0, 1], v: function (b) { var z = b.z + b.dz; return [[b.x, b.y, z], [b.x + b.dx, b.y, z], [b.x + b.dx, b.y + b.dy, z], [b.x, b.y + b.dy, z]]; } }
+  ];
+
+  function bounds(list) {
+    var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    list.forEach(function (b) {
+      mn[0] = Math.min(mn[0], b.x); mn[1] = Math.min(mn[1], b.y); mn[2] = Math.min(mn[2], b.z);
+      mx[0] = Math.max(mx[0], b.x + b.dx); mx[1] = Math.max(mx[1], b.y + b.dy); mx[2] = Math.max(mx[2], b.z + b.dz);
+    });
+    return { mn: mn, mx: mx };
+  }
+
+  function resize() {
+    var wrap = $('wrap'), dpr = window.devicePixelRatio || 1;
+    var w = Math.max(10, Math.round(wrap.clientWidth * dpr)), h = Math.max(10, Math.round(wrap.clientHeight * dpr));
+    cv.width = glc.width = w; cv.height = glc.height = h;
+    draw();
+  }
+
+  // ---- matrices (column-major) ----
+  function mmul(a, b) {
+    var o = new Array(16), i, j, k;
+    for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var s = 0; for (k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; }
+    return o;
+  }
+  function lookAt(e, t, up) {
+    var f = norm([t[0] - e[0], t[1] - e[1], t[2] - e[2]]);
+    var s = norm([f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]);
+    var u = [s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]];
+    return [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, e), -dot(u, e), dot(f, e), 1];
+  }
+  function perspective(fovy, asp, n, f) {
+    var t = 1 / Math.tan(fovy / 2);
+    return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0];
+  }
+
+  // ---- WebGL ----
+  var gl = null, prog = null, fprog = null, mesh = null, floorTex = null, glFailed = false;
+  var VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uM;varying vec3 vN;varying vec4 vC;' +
+           'void main(){vN=aN;vC=aC;gl_Position=uM*vec4(aP,1.0);}';
+  var FS = 'precision mediump float;varying vec3 vN;varying vec4 vC;uniform vec3 uK;uniform vec3 uF;uniform float uLit;uniform float uA;' +
+           'void main(){vec3 n=normalize(vN);float k=max(dot(n,uK),0.0);float f=max(dot(n,uF),0.0);' +
+           'float s=mix(1.0,min(0.66+0.30*k+0.12*f,1.0),uLit);float a=vC.a*uA;gl_FragColor=vec4(vC.rgb*s*a,a);}';
+  var FVS = 'attribute vec3 aP;attribute vec2 aT;uniform mat4 uM;varying vec2 vT;void main(){vT=aT;gl_Position=uM*vec4(aP,1.0);}';
+  var FFS = 'precision mediump float;varying vec2 vT;uniform sampler2D uS;void main(){gl_FragColor=texture2D(uS,vT);}';
+
+  function shader(type, src) {
+    var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function program(vs, fs) {
+    var p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  function initGL() {
+    if (gl || glFailed) return !!gl;
+    try {
+      gl = glc.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true }) || glc.getContext('experimental-webgl', { antialias: true, alpha: true, premultipliedAlpha: true });
+      if (!gl) throw new Error('no webgl');
+      prog = program(VS, FS); fprog = program(FVS, FFS);
+      prog.loc = { p: gl.getAttribLocation(prog, 'aP'), n: gl.getAttribLocation(prog, 'aN'), c: gl.getAttribLocation(prog, 'aC'),
+                   m: gl.getUniformLocation(prog, 'uM'), k: gl.getUniformLocation(prog, 'uK'), f: gl.getUniformLocation(prog, 'uF'),
+                   lit: gl.getUniformLocation(prog, 'uLit'), a: gl.getUniformLocation(prog, 'uA') };
+      fprog.loc = { p: gl.getAttribLocation(fprog, 'aP'), t: gl.getAttribLocation(fprog, 'aT'), m: gl.getUniformLocation(fprog, 'uM'), s: gl.getUniformLocation(fprog, 'uS') };
+      return true;
+    } catch (e) {
+      gl = null; glFailed = true; glc.style.display = 'none'; return false;
+    }
+  }
+
+  // Mesh: interleaved position(3) normal(3) colour(4).
+  function rgba(m, a) { var c = hex(COLORS[m] || '#cccccc'); return [c[0] / 255, c[1] / 255, c[2] / 255, a == null ? 1 : a]; }
+  function tri(a, ps, ns, c) { for (var i = 0; i < 3; i++) a.push(ps[i][0], ps[i][1], ps[i][2], ns[i][0], ns[i][1], ns[i][2], c[0], c[1], c[2], c[3]); }
+  function quad(a, v, n, c) { tri(a, [v[0], v[1], v[2]], [n, n, n], c); tri(a, [v[0], v[2], v[3]], [n, n, n], c); }
+  function seg(a, p, q, c) { [p, q].forEach(function (x) { a.push(x[0], x[1], x[2], 0, 0, 1, c[0], c[1], c[2], c[3]); }); }
+  var EDGE = [0.09, 0.11, 0.15, 0.85];
+
+  function boxEdges(a, b) {
+    var x0 = b.x, x1 = b.x + b.dx, y0 = b.y, y1 = b.y + b.dy, z0 = b.z, z1 = b.z + b.dz;
+    var v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+    [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]].forEach(function (e) { seg(a, v[e[0]], v[e[1]], EDGE); });
+  }
+
+  function cylinder(a, b, axis, c) {
+    var ai = { x: 0, y: 1, z: 2 }[axis], p1 = (ai + 1) % 3, p2 = (ai + 2) % 3, lo = [b.x, b.y, b.z], sz = [b.dx, b.dy, b.dz];
+    var c1 = lo[p1] + sz[p1] / 2, c2 = lo[p2] + sz[p2] / 2, r1 = sz[p1] / 2, r2 = sz[p2] / 2, A0 = lo[ai], A1 = lo[ai] + sz[ai], N = 20;
+    var pt = function (t, al) { var p = [0, 0, 0]; p[ai] = al; p[p1] = c1 + r1 * Math.cos(t); p[p2] = c2 + r2 * Math.sin(t); return p; };
+    var nr = function (t) { var n = [0, 0, 0]; n[p1] = Math.cos(t); n[p2] = Math.sin(t); return n; };
+    for (var i = 0; i < N; i++) {
+      var t0 = 2 * Math.PI * i / N, t1 = 2 * Math.PI * (i + 1) / N;
+      var a0 = pt(t0, A0), a1 = pt(t1, A0), b0 = pt(t0, A1), b1 = pt(t1, A1), n0 = nr(t0), n1 = nr(t1);
+      tri(a, [a0, a1, b1], [n0, n1, n1], c); tri(a, [a0, b1, b0], [n0, n1, n0], c);
+      var cn = [0, 0, 0], cp = [0, 0, 0], en = [0, 0, 0], ep = [0, 0, 0];
+      cp[ai] = A0; cp[p1] = c1; cp[p2] = c2; en[ai] = -1; tri(a, [cp, a1, a0], [en, en, en], c);
+      ep[ai] = A1; ep[p1] = c1; ep[p2] = c2; cn[ai] = 1; tri(a, [ep, b0, b1], [cn, cn, cn], c);
+    }
+  }
+
+  function buildMesh(list) {
+    var m = { op: [], tr: [], lop: [], ltr: [] };
+    list.forEach(function (b) {
+      var door = b.m === 'door', t = door ? m.tr : m.op, l = door ? m.ltr : m.lop, col = rgba(b.m);
+      if (b.cyl) { cylinder(t, b, b.cyl, col); return; }
+      FACES.forEach(function (f) { quad(t, f.v(b), f.n, col); });
+      boxEdges(l, b);
+    });
+    return m;
+  }
+
+  function upload(arr) {
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW);
+    return { buf: buf, n: arr.length / 10 };
+  }
+
+  // Soft contact shadow + fading floor as a texture on the ground plane.
+  function floorTexture(B) {
+    var ext = Math.max(B.mx[0] - B.mn[0], B.mx[1] - B.mn[1]), size = ext + 2 * Math.max(500, ext * 0.45);
+    var cx = (B.mn[0] + B.mx[0]) / 2, cy = (B.mn[1] + B.mx[1]) / 2, N = 512, k = N / size;
+    var c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d');
+    var grd = g.createRadialGradient(N / 2, N / 2, N * 0.12, N / 2, N / 2, N / 2);
+    grd.addColorStop(0, 'rgba(226,230,238,0.95)'); grd.addColorStop(0.75, 'rgba(226,230,238,0.55)'); grd.addColorStop(1, 'rgba(226,230,238,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, N, N);
+    var off = 4000;
+    g.save(); g.shadowColor = 'rgba(25,32,50,0.55)'; g.shadowBlur = Math.max(6, 70 * k); g.shadowOffsetX = off; g.shadowOffsetY = 0;
+    g.fillStyle = '#000';
+    cache.boxes.forEach(function (b) {
+      if (b.m === 'handle' || b.z > 120) return;
+      g.fillRect((b.x - cx) * k + N / 2 - off + 10 * k, N / 2 - (b.y - cy + b.dy) * k + 10 * k, b.dx * k, b.dy * k);
+    });
+    g.restore();
+    return { canvas: c, x0: cx - size / 2, x1: cx + size / 2, y0: cy - size / 2, y1: cy + size / 2, size: size };
+  }
+
+  function drawGL(W, H, B, fit, bs, seeThrough) {
+    if (!mesh || mesh.src !== cache) {
+      var m = buildMesh(cache.boxes);
+      mesh = { src: cache, op: upload(m.op), tr: upload(m.tr), lop: upload(m.lop), ltr: upload(m.ltr) };
+      if (floorTex) { gl.deleteTexture(floorTex.tex); floorTex = null; }
+    }
+    gl.viewport(0, 0, glc.width, glc.height);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    var M;
+    if (view === '3d') {
+      var ctr = fit.ctr, R = fit.R, fov = 30 * Math.PI / 180, asp = W / H;
+      var half = Math.min(fov / 2, Math.atan(Math.tan(fov / 2) * asp));
+      var dist = R / Math.sin(half) * 1.12 / cam.zoom;
+      var eye = [ctr[0] + bs.c[0] * dist, ctr[1] + bs.c[1] * dist, ctr[2] + bs.c[2] * dist];
+      M = mmul(perspective(fov, asp, Math.max(10, dist - R * 3), dist + R * 6), lookAt(eye, ctr, [0, 0, 1]));
+    } else {
+      var Rz = fit.R * 3, c0 = dot(fit.ctr, bs.c), s = fit.scale;
+      M = [2 * s * bs.r[0] / W, 2 * s * bs.u[0] / H, -bs.c[0] / Rz, 0,
+           2 * s * bs.r[1] / W, 2 * s * bs.u[1] / H, -bs.c[1] / Rz, 0,
+           2 * s * bs.r[2] / W, 2 * s * bs.u[2] / H, -bs.c[2] / Rz, 0,
+           2 * fit.cx / W - 1, 1 - 2 * fit.cy / H, c0 / Rz, 1];
+    }
+
+    // Floor with shadow (3D only)
+    if (view === '3d') {
+      if (!floorTex) {
+        var ft = floorTexture(B), tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ft.canvas);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        var z = -0.6, q = [ft.x0, ft.y0, z, 0, 1, ft.x1, ft.y0, z, 1, 1, ft.x1, ft.y1, z, 1, 0, ft.x0, ft.y0, z, 0, 1, ft.x1, ft.y1, z, 1, 0, ft.x0, ft.y1, z, 0, 0];
+        var qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(q), gl.STATIC_DRAW);
+        floorTex = { tex: tex, buf: qb };
+      }
+      gl.useProgram(fprog); gl.depthMask(false);
+      gl.bindBuffer(gl.ARRAY_BUFFER, floorTex.buf);
+      gl.enableVertexAttribArray(fprog.loc.p); gl.vertexAttribPointer(fprog.loc.p, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(fprog.loc.t); gl.vertexAttribPointer(fprog.loc.t, 2, gl.FLOAT, false, 20, 12);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, floorTex.tex); gl.uniform1i(fprog.loc.s, 0);
+      gl.uniformMatrix4fv(fprog.loc.m, false, new Float32Array(M));
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disableVertexAttribArray(fprog.loc.t);
+      gl.depthMask(true);
+    }
+
+    gl.useProgram(prog);
+    var key = norm([0.55 * bs.c[0] + 0.6 * bs.u[0] - 0.35 * bs.r[0], 0.55 * bs.c[1] + 0.6 * bs.u[1] - 0.35 * bs.r[1], 0.55 * bs.c[2] + 0.6 * bs.u[2] - 0.35 * bs.r[2]]);
+    var fill = norm([0.5 * bs.c[0] + 0.1 * bs.u[0] + 0.7 * bs.r[0], 0.5 * bs.c[1] + 0.1 * bs.u[1] + 0.7 * bs.r[1], 0.5 * bs.c[2] + 0.1 * bs.u[2] + 0.7 * bs.r[2]]);
+    gl.uniformMatrix4fv(prog.loc.m, false, new Float32Array(M));
+    gl.uniform3fv(prog.loc.k, key); gl.uniform3fv(prog.loc.f, fill);
+    var L = prog.loc;
+    var run = function (b, mode, lit, alpha, offset) {
+      if (!b.n) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.buf);
+      gl.enableVertexAttribArray(L.p); gl.vertexAttribPointer(L.p, 3, gl.FLOAT, false, 40, 0);
+      gl.enableVertexAttribArray(L.n); gl.vertexAttribPointer(L.n, 3, gl.FLOAT, false, 40, 12);
+      gl.enableVertexAttribArray(L.c); gl.vertexAttribPointer(L.c, 4, gl.FLOAT, false, 40, 24);
+      gl.uniform1f(L.lit, lit); gl.uniform1f(L.a, alpha);
+      if (offset) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); } else gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.drawArrays(mode, 0, b.n);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    };
+    run(mesh.op, gl.TRIANGLES, 1, 1, true);
+    if (!seeThrough) run(mesh.tr, gl.TRIANGLES, 1, 1, true);
+    run(mesh.lop, gl.LINES, 0, 1, false);
+    if (!seeThrough) run(mesh.ltr, gl.LINES, 0, 1, false);
+    else {
+      gl.depthMask(false);
+      run(mesh.tr, gl.TRIANGLES, 1, 0.22, true);
+      run(mesh.ltr, gl.LINES, 0, 0.45, false);
+      gl.depthMask(true);
+    }
+  }
+
+  // ---- 2D fallback (no WebGL) ----
+  function paintFallback(S, bs, seeThrough) {
+    var L = norm([0.35 * bs.r[0] + 0.55 * bs.u[0] + 0.75 * bs.c[0], 0.35 * bs.r[1] + 0.55 * bs.u[1] + 0.75 * bs.c[1], 0.35 * bs.r[2] + 0.55 * bs.u[2] + 0.75 * bs.c[2]]);
+    var faces = [];
+    cache.boxes.forEach(function (b) {
+      FACES.forEach(function (f) {
+        if (dot(f.n, bs.c) <= 1e-6) return;
+        var vs = f.v(b), cen = [0, 0, 0]; vs.forEach(function (q) { cen[0] += q[0] / 4; cen[1] += q[1] / 4; cen[2] += q[2] / 4; });
+        faces.push({ vs: vs, depth: dot(cen, bs.c), shade: 0.72 + 0.28 * Math.max(0, dot(f.n, L)), m: b.m });
+      });
+    });
+    faces.sort(function (a, b) { return a.depth - b.depth; });
+    ctx.lineJoin = 'round';
+    faces.forEach(function (f) {
+      var rgb = hex(COLORS[f.m] || '#cccccc'), sh = f.shade, alpha = (seeThrough && SEE_THROUGH[f.m]) ? 0.22 : 1;
+      ctx.beginPath();
+      f.vs.forEach(function (q, i) { var s = S(q); if (i) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+      ctx.closePath();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgb(' + Math.round(rgb[0] * sh) + ',' + Math.round(rgb[1] * sh) + ',' + Math.round(rgb[2] * sh) + ')';
+      ctx.fill();
+      ctx.globalAlpha = alpha < 1 ? 0.5 : 1;
+      ctx.strokeStyle = 'rgba(35,40,50,0.8)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  // ---- Fit + draw ----
+  function draw() {
+    var dpr = window.devicePixelRatio || 1, W = cv.width / dpr, H = cv.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var hasGL = initGL();
+    if (hasGL && (!cache || !cache.boxes.length)) { gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+    if (!cache || !cache.boxes.length) return;
+    var B = bounds(cache.boxes), bs = basis(), seeThrough = $('inside').checked, dims2d = view !== '3d';
+
+    var P = function (p) { return [dot(p, bs.r), dot(p, bs.u)]; };
+    var corners = [];
+    [0, 1].forEach(function (i) { [0, 1].forEach(function (j) { [0, 1].forEach(function (k) {
+      corners.push([i ? B.mx[0] : B.mn[0], j ? B.mx[1] : B.mn[1], k ? B.mx[2] : B.mn[2]]);
+    }); }); });
+    var pr = corners.map(P);
+    var minX = Math.min.apply(null, pr.map(function (q) { return q[0]; })), maxX = Math.max.apply(null, pr.map(function (q) { return q[0]; }));
+    var minY = Math.min.apply(null, pr.map(function (q) { return q[1]; })), maxY = Math.max.apply(null, pr.map(function (q) { return q[1]; }));
+    var ctr = [(B.mn[0] + B.mx[0]) / 2, (B.mn[1] + B.mx[1]) / 2, (B.mn[2] + B.mx[2]) / 2];
+    var R = Math.max.apply(null, corners.map(function (q) { return Math.sqrt(Math.pow(q[0] - ctr[0], 2) + Math.pow(q[1] - ctr[1], 2) + Math.pow(q[2] - ctr[2], 2)); })) || 1;
+    var padX = dims2d ? 70 : 40, padTop = dims2d ? 36 : 40, padBot = dims2d ? 84 : 40, scale, cx, cy;
+    if (!dims2d) {
+      scale = Math.min(W - 2 * padX, H - padTop - padBot) / (2 * R) * cam.zoom;
+      var cp = P(ctr); cx = W / 2 - cp[0] * scale; cy = (padTop + (H - padBot)) / 2 + cp[1] * scale;
+    } else {
+      scale = Math.min((W - 2 * padX) / (maxX - minX || 1), (H - padTop - padBot) / (maxY - minY || 1));
+      cx = W / 2 - (minX + maxX) / 2 * scale; cy = (padTop + (H - padBot)) / 2 + (minY + maxY) / 2 * scale;
+    }
+    var S = function (p) { var q = P(p); return [cx + q[0] * scale, cy - q[1] * scale]; };
+    var fit = { ctr: ctr, R: R, scale: scale, cx: cx, cy: cy, ext: { w: maxX - minX, h: maxY - minY } };
+
+    if (hasGL) { glc.style.display = 'block'; drawGL(W, H, B, fit, bs, seeThrough); }
+    else paintFallback(S, bs, seeThrough);
+    if (dims2d) annotate(S, B, corners, fit);
+  }
+
+  function annotate(S, B, corners, fit) {
+    ctx.font = '12px "Segoe UI", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var sc = corners.map(S), xs = sc.map(function (q) { return q[0]; }), ys = sc.map(function (q) { return q[1]; });
+    var left = Math.min.apply(null, xs), right = Math.max.apply(null, xs), top = Math.min.apply(null, ys), bottom = Math.max.apply(null, ys);
+    if (ELEVATION[view]) {
+      var gy = S([B.mn[0], B.mn[1], 0])[1] + 0.5;
+      ctx.strokeStyle = '#9aa3b2'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(left - 30, gy); ctx.lineTo(right + 30, gy); ctx.stroke();
+    }
+    if (view === 'top') {
+      cache.tags.forEach(function (t) {
+        var s = S([t.cx, t.cy, B.mx[2]]), tw = ctx.measureText(t.text).width + 8;
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(s[0] - tw / 2, s[1] - 9, tw, 18);
+        ctx.fillStyle = '#1c2230'; ctx.fillText(t.text, s[0], s[1]);
+      });
+      ctx.fillStyle = '#667085'; ctx.textAlign = 'left'; ctx.fillText('wall', 8, 14); ctx.textAlign = 'center';
+    }
+    var rows = 0;
+    if ((view === 'front' || view === 'back' || view === 'top') && cache.tags.length > 1 && cache.tags.every(function (t) { return t.ang === 0; })) {
+      cache.tags.forEach(function (t) {
+        var a0 = S([t.x0, 0, 0])[0], a1 = S([t.x0 + t.w, 0, 0])[0];
+        dimH(Math.min(a0, a1), Math.max(a0, a1), bottom + 22, fmt(t.w));
+      });
+      rows = 1;
+    }
+    dimH(left, right, bottom + 22 + rows * 24, fmt(fit.ext.w) + ' mm');
+    dimV(right + 18, top, bottom, fmt(fit.ext.h));
+
+    function dimH(x0, x1, y, text) {
+      ctx.strokeStyle = '#2f6fed'; ctx.fillStyle = '#2f6fed'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.moveTo(x0, y - 4); ctx.lineTo(x0, y + 4); ctx.moveTo(x1, y - 4); ctx.lineTo(x1, y + 4); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      if (ctx.measureText(text).width < x1 - x0 - 4) ctx.fillText(text, (x0 + x1) / 2, y - 3);
+      ctx.textBaseline = 'middle';
+    }
+    function dimV(x, y0, y1, text) {
+      ctx.strokeStyle = '#2f6fed'; ctx.fillStyle = '#2f6fed'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.moveTo(x - 4, y0); ctx.lineTo(x + 4, y0); ctx.moveTo(x - 4, y1); ctx.lineTo(x + 4, y1); ctx.stroke();
+      ctx.save(); ctx.translate(x + 12, (y0 + y1) / 2); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(text + ' mm', 0, 0); ctx.restore();
+    }
+  }
+
+  function refresh() {
+    cache = compute();
+    $('empty').style.display = cache.empty ? 'flex' : 'none';
+    $('empty').textContent = cache.empty || '';
+    var html = '';
+    if (cache.info) html += '<div class="sum">' + esc(cache.info) + '</div>';
+    cache.note.forEach(function (m) { html += '<div class="note">' + esc(m) + '</div>'; });
+    var seen = {};
+    cache.warn.forEach(function (m) { if (!seen[m]) { seen[m] = 1; html += '<div class="warn">' + esc(m) + '</div>'; } });
+    $('info').innerHTML = html;
+    dimFields();
+    draw();
+  }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+
+  // Fields that do not apply to what has been typed are dimmed (they stay editable).
+  function dimFields() {
+    if (spec.kind !== 'standard') {
+      if (spec.kind === 'tall') {
+        var isDrawer = (values().s1 === 'Drawer');
+        setDim('drawers', !isDrawer); setDim('n1', isDrawer);
+      }
+      return;
+    }
+    var toks = String(values().widths || '').split(',').map(function (s) { return s.trim(); });
+    var anyD = toks.some(function (t) { return /^[dD]\d/.test(t); });
+    var anyC = toks.some(function (t) { return /^[cC]/.test(t); });
+    ['drawers', 'dbh', 'dlen', 'dgroup'].forEach(function (k) { setDim(k, !anyD); });
+    setDim('f1', !anyC);
+  }
+  function setDim(key, on) {
+    var i = spec.keys.indexOf(key);
+    if (i >= 0 && inputs[i]) inputs[i].parentNode.classList.toggle('dim', on);
+  }
+
+  // ---- Form --------------------------------------------------------------------------------------------------------
+  function build() {
+    var f = $('fields'); f.innerHTML = ''; inputs = [];
+    spec.fields.forEach(function (label, i) {
+      var wrap = document.createElement('div'); wrap.className = 'field' + (i === 0 && spec.kind !== 'tall' && spec.kind !== 'fridge' ? ' first' : '');
+      var lab = document.createElement('label'); lab.textContent = label; wrap.appendChild(lab);
+      var items = String(spec.lists[i] || '').split('|').filter(function (s) { return s.length; });
+      var el;
+      if (items.length) {
+        el = document.createElement('select');
+        var val = spec.values[i] == null ? '' : String(spec.values[i]);
+        if (items.indexOf(val) < 0) { var ph = document.createElement('option'); ph.value = ''; ph.textContent = '- choose -'; el.appendChild(ph); }
+        items.forEach(function (it) { var op = document.createElement('option'); op.value = it; op.textContent = it; el.appendChild(op); });
+        el.value = val;
+      } else {
+        el = document.createElement('input'); el.type = 'text'; el.value = spec.values[i] == null ? '' : spec.values[i];
+        el.autocomplete = 'off'; el.spellcheck = false;
+      }
+      el.addEventListener('input', refresh); el.addEventListener('change', refresh);
+      wrap.appendChild(el); f.appendChild(wrap); inputs.push(el);
+    });
+    $('ok').textContent = spec.okText || 'OK';
+    document.title = spec.title || 'Kitchen Cabinet Builder';
+  }
+
+  function submit() {
+    var vals = inputs.map(function (e) { return e.value; });
+    if (window.sketchup && window.sketchup.submit) window.sketchup.submit(JSON.stringify(vals));
+  }
+  function cancel() { if (window.sketchup && window.sketchup.cancel) window.sketchup.cancel(); }
+
+  // ---- Wiring ------------------------------------------------------------------------------------------------------
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () {
+      view = b.getAttribute('data-view');
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.toggle('on', x === b); });
+      $('hint').style.visibility = view === '3d' ? 'visible' : 'hidden';
+      draw();
+    });
+  });
+  $('inside').addEventListener('change', draw);
+  $('ok').addEventListener('click', submit);
+  $('cancel').addEventListener('click', cancel);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.tagName !== 'BUTTON') { e.preventDefault(); submit(); }
+    if (e.key === 'Escape') cancel();
+  });
+  window.addEventListener('resize', resize);
+
+  var fingers = {}, gap = 0;
+  cv.addEventListener('pointerdown', function (e) { fingers[e.pointerId] = [e.clientX, e.clientY]; gap = 0; });
+  cv.addEventListener('pointermove', function (e) {
+    if (!fingers[e.pointerId]) return; fingers[e.pointerId] = [e.clientX, e.clientY];
+    var k = Object.keys(fingers); if (k.length !== 2) return; drag = null;
+    var a = fingers[k[0]], b = fingers[k[1]], g = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gap) { cam.zoom = Math.max(0.4, Math.min(4, cam.zoom * g / gap)); draw(); } gap = g;
+  });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cv.addEventListener(n, function (e) { delete fingers[e.pointerId]; gap = 0; drag = null; }); });
+  var drag = null;
+  cv.addEventListener('pointerdown', function (e) { if (view !== '3d') return; drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    cam.yaw += (e.clientX - drag.x) * 0.5; cam.pitch = Math.max(-10, Math.min(89, cam.pitch + (e.clientY - drag.y) * 0.5));
+    drag = { x: e.clientX, y: e.clientY }; draw();
+  });
+  cv.addEventListener('pointerup', function () { drag = null; });
+  cv.addEventListener('dblclick', function () { cam = { yaw: 32, pitch: 24, zoom: 1 }; draw(); });
+  cv.addEventListener('wheel', function (e) {
+    if (view !== '3d') return; e.preventDefault();
+    cam.zoom = Math.max(0.4, Math.min(4, cam.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); draw();
+  }, { passive: false });
+
+  window.KCB = {
+    init: function (s) { spec = s; build(); refresh(); resize(); var first = inputs[0]; if (first && first.focus) { first.focus(); if (first.select) first.select(); } },
+    _resize: function () { resize(); },
+    _show: function (c) { cache = c; $('empty').style.display = c.empty ? 'flex' : 'none'; $('empty').textContent = c.empty || ''; $('info').innerHTML = c.info ? '<div class="sum">' + esc(c.info) + '</div>' : ''; resize(); },
+    _lib: { buildStd: buildStd, buildFridge: buildFridge, buildTall: buildTall, place: place, rotPt: rotPt },
+    _compute: function () { return compute(); },
+    _setView: function (v) { var b = document.querySelector('.tab[data-view="' + v + '"]'); if (b) b.click(); },
+    _refresh: refresh
+  };
+  window.addEventListener('load', function () { if (window.sketchup && window.sketchup.ready) window.sketchup.ready(); });
+})();
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var KEY='kcb-mobile-v1',OPT={A:'Option A - sides extend down',B:'Option B - sides on top of bottom panel'};
+var TOKEN=/^(?:[oOsSdDcC]|[cC][mM])?\d+(\.\d+)?$/,NUMBER=/^\d+(\.\d+)?$/,SIGNED=/^-?\d+(\.\d+)?$/;
+var st={cabs:[],saved:{},restart:false};
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.cabs))st=Object.assign(st,s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function btn(text,fn,cls){var b=el('button',cls||'btn',text);b.type='button';b.onclick=fn;return b}
+
+// ---- message boxes (the extension's UI.messagebox / UI.inputbox) -------------------------------------------------
+function modal(title,body,buttons){
+  var m=$('modal'),box=el('div','box');m.textContent='';box.appendChild(el('h2',null,title));
+  if(typeof body==='string')box.appendChild(el('div','msg',body));else box.appendChild(body);
+  var row=el('div','mrow');
+  buttons.forEach(function(b){row.appendChild(btn(b[0],function(){m.hidden=true;if(b[1])b[1]()},b[2]?'btn ok':'btn'))});
+  box.appendChild(row);m.appendChild(box);m.hidden=false;
+}
+function tell(msg,then){modal('Kitchen Cabinet Builder',msg,[['OK',then,true]])}
+function inputbox(title,fields,defaults,lists,done){
+  var wrap=el('div','msg'),inputs=fields.map(function(f,i){
+    var d=el('div','field');d.appendChild(el('label',null,f));var items=(lists[i]||'').split('|').filter(Boolean),e;
+    if(items.length){e=el('select');if(items.indexOf(defaults[i])<0){var ph=el('option',null,'- choose -');ph.value='';e.appendChild(ph)}items.forEach(function(it){var o=el('option',null,it);o.value=it;e.appendChild(o)});e.value=items.indexOf(defaults[i])<0?'':defaults[i]}
+    else{e=el('input');e.value=defaults[i];e.autocomplete='off'}
+    e.id='ib'+i;d.appendChild(e);wrap.appendChild(d);return e});
+  modal(title,wrap,[['Cancel'],['OK',function(){done(inputs.map(function(e){return e.value}))},true]]);
+}
+
+// ---- screens ------------------------------------------------------------------------------------------------------
+var screen='home',current=null; // current = the open cabinet form
+function show(name){
+  screen=name;document.body.className='s-'+name;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(b){b.classList.toggle('on',b.getAttribute('data-go')===name||(name==='form'&&b.getAttribute('data-go')==='home'))});
+  if(name==='home')home();if(name==='cut')cutScreen();if(name==='layout')layoutScreen();
+  if(name==='form')window.KCB._resize();
+}
+function openForm(spec,submit,cancel){
+  current={submit:submit,cancel:cancel};spec.handleTypes=HANDLES;
+  show('form');window.KCB.init(spec);if(document.activeElement)document.activeElement.blur();
+}
+window.sketchup={
+  submit:function(json){if(current&&screen==='form'&&$('modal').hidden)current.submit(JSON.parse(json).map(String))},
+  cancel:function(){if(!$('modal').hidden){$('modal').hidden=true}else if(screen==='form'){var c=current;current=null;show('home');if(c&&c.cancel)c.cancel()}}
+};
+
+// ---- placing (port of place_next) ---------------------------------------------------------------------------------
+var KIND=function(p){return p.fridge?'fridge':p.tall?'tall':p.corner==='C'?'corner':p.corner==='CM'?'cornerm':p.sink?'sink':p.drawer?'drawer':p.open?'open':'std'};
+function tokenOf(p){return{std:'',sink:'S',drawer:'D',open:'O',corner:'C',cornerm:'CM',fridge:'Fridge ',tall:'Tall '}[KIND(p)]+p.w}
+function cabName(p){
+  if(p.fridge)return'Inbuilt Fridge Tall Unit '+p.w;if(p.tall)return'Microwave & Oven Tall Unit '+p.w;
+  return(p.level==='high'?'High-level ':'Lower-level ')+(p.corner?'Corner cabinet '+p.corner:p.sink?'Sink cabinet':p.drawer?'Drawer cabinet':p.open?'Open cabinet':'Cabinet')+' '+p.w;
+}
+function localBoxes(p){
+  var warn=[],lib=window.KCB._lib,q=Object.assign({},p);
+  if(p.fridge)return lib.buildFridge(q,warn);
+  if(p.tall){q.n1=p.s1shelves;q.n4=p.shelves;return lib.buildTall(q,warn)}
+  return lib.buildStd(q,warn);
+}
+function layout(){
+  var lib=window.KCB._lib,out={boxes:[],tags:[],warn:[],note:[]},run={},maxx={};
+  st.cabs.forEach(function(c){
+    var p=c.p,lv=p.level,d=p.d,w=p.w;if(c.restart)run={};
+    var s=run[lv]||null,x=maxx[lv]||0,ox,oy,ang=0,next=s,f1=p.f1||100,shift=(p.fridge||p.tall)?DEPTH-d:0;
+    var legX=p.corner==='C'?w-d:d,legY=-T-f1,v;
+    if(p.corner==='C'){if(s){ox=s.x;oy=s.y;ang=s.ang}else{ox=x;oy=0}v=lib.rotPt(legX,legY,ang);next={x:ox+v[0],y:oy+v[1],ang:ang-90};shift=0}
+    else if(p.corner==='CM'){if(s){ang=s.ang-90;v=lib.rotPt(legX,legY,ang);ox=s.x-v[0];oy=s.y-v[1];var e=lib.rotPt(w,0,ang);next={x:ox+e[0],y:oy+e[1],ang:ang}}else{ox=x;oy=0;next=null}}
+    else if(s){ox=s.x;oy=s.y;ang=s.ang;v=lib.rotPt(w,0,ang);next={x:s.x+v[0],y:s.y+v[1],ang:ang}}
+    else{ox=x;oy=0;next=null}
+    var placed=lib.place(localBoxes(p),ox,oy,ang,shift);
+    placed.forEach(function(b){maxx[lv]=Math.max(maxx[lv]||0,b.x+b.dx);if(lv==='high')b.z+=1150});
+    run[lv]=next;out.boxes=out.boxes.concat(placed);
+    var cen=lib.rotPt(w/2,d/2+shift,ang);out.tags.push({text:tokenOf(p),cx:ox+cen[0],cy:oy+cen[1],ang:ang,x0:ox,w:w});
+  });
+  return out;
+}
+function addCabs(list){list.forEach(function(p){st.cabs.push({p:p,restart:st.restart});st.restart=false});save()}
+
+// ---- handle dialog (ask_handle) -----------------------------------------------------------------------------------
+function askHandle(type,prev,done){
+  var ty=HANDLES[type],knob=type==='knob',same=prev&&prev.type===type;
+  var fields=(knob?['Orientation (not used for knobs)','Length (not used for knobs)','Knob diameter mm (blank = '+ty.w+')','Projection mm (blank = '+ty.pr+')']
+    :['Handle orientation','Handle length mm (blank = '+ty.l+')','Handle width mm (blank = '+ty.w+')','Handle projection mm (blank = '+ty.pr+')'])
+    .concat(['Move handle horizontally mm (+ right / - left, 0 = standard position)','Move handle vertically mm (+ up / - down, 0 = standard position)']);
+  var defs=[prev?(prev.orient==='H'?'Horizontal':'Vertical'):'',same&&prev.l?String(prev.l):'',same?String(prev.w):'',same?String(prev.pr):'',prev?String(prev.ox):'0',prev?String(prev.oz):'0'];
+  inputbox(ty.label+' - options',fields,defs,['|Vertical|Horizontal'],function(res){
+    var again=function(m){tell(m,function(){askHandle(type,prev,done)})},orient='V';
+    if(!knob){orient={Vertical:'V',Horizontal:'H'}[res[0]];if(!orient)return again('Choose the handle orientation: Vertical or Horizontal.')}
+    var err=null,num=function(val,std,lo,hi,name){var v=val.trim();if(!v)return std;if(!NUMBER.test(v)){err=err||name+' must be a number in mm, or blank for the standard.';return std}v=Math.round(+v);if(v<lo||v>hi)err=err||name+' must be between '+lo+' and '+hi+' mm.';return v};
+    var l=knob?null:num(res[1],ty.l,30,1000,'Handle length'),w=num(res[2],ty.w,knob?10:5,knob?80:100,knob?'Knob diameter':'Handle width'),pr=num(res[3],ty.pr,5,100,'Handle projection');
+    if(err)return again(err);
+    if((type==='bar'||type==='round')&&pr<w+6)return again('Projection ('+pr+' mm) must be at least 6 mm more than the bar width ('+w+' mm) so the bar stands clear of the door.');
+    var off=[res[4],res[5]].map(function(o){var v=o.trim()||'0';return SIGNED.test(v)&&Math.abs(+v)<=1000?Math.round(+v):null});
+    if(off[0]===null||off[1]===null)return again('Move distances must be numbers in mm (negative = left / down), within 1000 mm.');
+    var h={type:type,orient:orient,l:l,w:w,pr:pr,ox:off[0],oz:off[1]};st.saved.handle=h;save();done(h);
+  });
+}
+function handleKey(label){return Object.keys(HANDLES).filter(function(k){return HANDLES[k].label===label})[0]||null}
+function handleSummary(h){return HANDLES[h.type].label+' ('+(h.type==='knob'?'diameter '+h.w+', projection '+h.pr:h.l+' x '+h.w+' x '+h.pr+', '+(h.orient==='H'?'horizontal':'vertical'))+'), moved '+h.ox+' / '+h.oz+' mm'}
+function handleError(p){
+  if(!p.handle||p.corner)return null;var warn=[],q=Object.assign({},p);
+  if(p.fridge)window.KCB._lib.buildFridge(q,warn);else if(p.tall){q.n1=p.s1shelves;q.n4=p.shelves;window.KCB._lib.buildTall(q,warn)}else window.KCB._lib.buildStd(q,warn);
+  return warn.filter(function(m){return /handle/i.test(m)})[0]||null;
+}
+
+// ---- standard dialogs (read_settings, make_params, confirm_new_cabinets) ------------------------------------------
+var F_ALL=['Cabinet width(s) mm over the side panels, comma separated (O = open, S = sink, D = drawer, C = corner, CM = mirrored corner; e.g. 300, O600, S900, D600, C900, CM900)',
+  'Overall cabinet height (mm)','Cabinet depth (mm; high-level default = 280, lower-level default = 560)','Bottom panel construction','Number of inner shelves (0-6)',
+  'Number of drawers (drawer cabinets)','Drawer-box panel height mm (100-200, blank = automatic)','Drawer side length mm (blank = automatic)',
+  'Group each drawer separately (box + face) (drawer cabinets)','Handles','Corner filler 1 length mm (corner cabinets, blank = 100; filler 2 is always 2 mm shorter)',
+  'Top strip width mm (blank = 80)','Back strip width mm (blank = 80)'];
+var STD_KEYS=['widths','h','d','opt','shelves','drawers','dbh','dlen','dgroup','handle','f1','tsw','bsw'];
+var HLIST='|None|Bar handle|Round bar handle|Flat plate pull|Knob',OLIST='|'+OPT.A+'|'+OPT.B;
+function forLevel(a,level){return level==='high'?a.filter(function(_,i){return i<5||i===9||i===10||i===12}):a.slice()}
+function parseToken(t){var k=/^cm/i.test(t)?'cornerm':({o:'open',s:'sink',d:'drawer',c:'corner'}[t.charAt(0).toLowerCase()]||'std');return{w:Math.round(parseFloat(t.replace(/^[a-zA-Z]+/,''))),kind:k}}
+function lab(c){return{std:'',sink:'S',drawer:'D',open:'O',corner:'C',cornerm:'CM'}[c.kind]+c.w}
+// A typed strip width: blank or 80 keeps the standard (null); undefined = not valid (the user is told).
+function stripValue(v,name){
+  var t=String(v||'').trim();if(!t)return null;var n=NUMBER.test(t)?Math.round(+t):0;
+  if(n<40||n>200){tell(name+' width must be between 40 and 200 mm, or blank for 80 mm.');return}
+  return n===80?null:n;
+}
+function readSettings(res,single,level){
+  var full=level==='high'?res.slice(0,5).concat(['','','','Yes'],res.slice(5,7),[''],res.slice(7)):res,fail=function(m){tell(m);return null};
+  var toks=full[0].split(',').map(function(s){return s.trim()}).filter(Boolean),high=level==='high';
+  if(!toks.length)return fail('Enter at least one cabinet length, e.g. 300, 450, S900, D600.');
+  if(single&&toks.length!==1)return fail('Edit one cabinet at a time: enter a single length (S before it = sink, D before it = drawer cabinet).');
+  var bad=toks.filter(function(t){return !TOKEN.test(t)});
+  if(bad.length)return fail('Not valid lengths: '+bad.join(', ')+'\nUse numbers separated by commas. S before a number makes a sink cabinet (S900), D a drawer cabinet (D600).');
+  var cabs=toks.map(parseToken);
+  if(high&&cabs.some(function(c){return c.kind==='sink'||c.kind==='drawer'}))return fail('High-level cabinets have no sink or drawer cabinets. Use O for an open cabinet, C/CM for corner cabinets, or a plain width for doors.');
+  var minc=high?600:900,short=cabs.filter(function(c){return(c.kind==='corner'||c.kind==='cornerm')&&c.w<minc});
+  if(short.length)return fail('A '+(high?'high-level ':'')+'corner cabinet must be at least '+minc+' mm long. Too short: '+short.map(lab).join(', '));
+  var out=cabs.filter(function(c){return c.w<150||c.w>1200});
+  if(out.length)return fail('Lengths must be between 150 and 1200 mm. Out of range: '+out.map(function(c){return c.w}).join(', '));
+  if(!NUMBER.test(full[1].trim()))return fail('Enter the overall cabinet height in mm (no default is assumed).');
+  var h=Math.round(+full[1]);if(h<300||h>2700)return fail('Height must be between 300 and 2700 mm.');
+  var d=high?HDEPTH:DEPTH,ds=full[2].trim();
+  if(ds){if(!NUMBER.test(ds))return fail('Cabinet depth must be a number in mm, or blank for the standard 560 mm.');d=Math.round(+ds);if(d<(high?150:300)||d>800)return fail('Depth must be between '+(high?150:300)+' and 800 mm.')}
+  var opt=full[3]===OPT.A?'A':full[3]===OPT.B?'B':null;if(!opt)return fail('Choose the bottom panel construction: Option A or Option B.');
+  var n=/^\d+$/.test(full[4].trim())?+full[4]:-1;if(n<0||n>6)return fail('Number of shelves must be a whole number from 0 to 6.');
+  var tsw=high?null:stripValue(full[11],'Top strip'),bsw=stripValue(full[12],'Back strip');if(tsw===undefined||bsw===undefined)return null;
+  var tsh=tsw||80,bsh=bsw||80;
+  if(bsw&&2*bsh+36>h)return fail('Back strips of '+bsh+' mm do not fit in a '+h+' mm high cabinet.');
+  if(tsw&&cabs.some(function(c){return c.kind!=='sink'})&&2*tsh>d-22)return fail('Two top strips of '+tsh+' mm do not fit in a '+d+' mm deep cabinet.');
+  if(tsw&&cabs.some(function(c){return c.kind==='sink'})&&18+bsh>h-tsh)return fail('In the sink cabinet the '+tsh+' mm top strip would run into the '+bsh+' mm back strip. Use narrower strips or a taller cabinet.');
+  for(var i=0;i<cabs.length;i++){var c=cabs[i];if(c.kind==='drawer')continue;var sink=c.kind==='sink',top=sink?h-tsh:h-18,op=(top-18-n*18)/(n+1);
+    if(op<50)return fail(n+' shelves at '+h+' mm height leave openings of only '+Math.round(op)+' mm in cabinet '+lab(c)+'. Use fewer shelves.');
+    if(sink&&n>0&&18+op<18+bsh)return fail('In sink cabinet '+lab(c)+' the lowest shelf would sit inside the lower back support strip (below '+(18+bsh)+' mm). Use fewer shelves or a taller cabinet.')}
+  var drawers=null,dbh=null,dlen=null,dgroup=true;
+  if(cabs.some(function(c){return c.kind==='drawer'})){
+    drawers=/^\d+$/.test(full[5].trim())?+full[5]:-1;if(drawers<1||drawers>6)return fail('Enter the number of drawers (1 to 6) for drawer cabinets.');
+    if(full[6].trim()){if(!NUMBER.test(full[6].trim()))return fail('Drawer-box panel height must be a number between 100 and 200 mm, or blank for automatic.');dbh=Math.round(+full[6])}
+    if(full[7].trim()){if(!NUMBER.test(full[7].trim()))return fail('Drawer side length must be a number in mm, or blank for automatic.');dlen=Math.round(+full[7])}
+    dgroup=full[8].trim()!=='No';
+    for(var j=0;j<cabs.length;j++){if(cabs[j].kind!=='drawer')continue;var g=drawerG(cabs[j].w,h,d,drawers,dbh,dlen,false);if(g.err)return fail('Cabinet '+lab(cabs[j])+': '+g.err)}
+  }
+  var hl=full[9].trim(),htype=null;if(hl&&hl!=='None'){htype=handleKey(hl);if(!htype)return fail('Choose a handle type from the list, or None.')}
+  var f1=null,fs=full[10].trim();
+  if(fs){if(!NUMBER.test(fs))return fail('Filler 1 length must be a number in mm, or blank for 100 mm.');f1=Math.round(+fs);if(f1<30||f1>300)return fail('Filler 1 length must be between 30 and 300 mm.');if(f1===100)f1=null}
+  return{level:level,cabs:cabs,h:h,d:d,opt:opt,n:n,drawers:drawers,dbh:dbh,dlen:dlen,dgroup:dgroup,htype:htype,handle:null,f1:f1,tsw:tsw,bsw:bsw};
+}
+function makeParams(c,s){
+  var drawer=c.kind==='drawer',corner={corner:'C',cornerm:'CM'}[c.kind]||null;
+  return{level:s.level,w:c.w,h:s.h,d:s.d,opt:s.opt,shelves:drawer?0:s.n,sink:c.kind==='sink',drawer:drawer,open:c.kind==='open',corner:corner,
+    drawers:drawer?s.drawers:null,dbh:drawer?s.dbh:null,dlen:drawer?s.dlen:null,dgroup:drawer?s.dgroup:null,handle:corner?null:s.handle,f1:corner?s.f1:null,tsw:s.tsw,bsw:s.bsw};
+}
+function stdValues(p){return[tokenOf(p),String(p.h),String(p.d),OPT[p.opt],String(p.shelves),p.drawers==null?'':String(p.drawers),p.dbh==null?'':String(p.dbh),p.dlen==null?'':String(p.dlen),p.dgroup===false?'No':'Yes',p.handle?HANDLES[p.handle.type].label:'None',p.f1?String(p.f1):'',p.tsw?String(p.tsw):'',p.bsw?String(p.bsw):'']}
+function standardForm(level,edit,then){
+  var p=edit!=null?st.cabs[edit].p:null,prev=p?p.handle:st.saved.handle||null;
+  var vals=p?stdValues(p):['','',String(level==='high'?HDEPTH:DEPTH),'','1',st.saved.drawers||'',st.saved.dbh||'',st.saved.dlen||'','Yes','None','','',''];
+  var fields=F_ALL.slice();if(level==='high')fields[0]='Cabinet width(s) mm over the side panels, comma separated (O = open, C = corner, min 600, CM = mirrored corner; e.g. 300, O600, C600, CM600)';
+  var spec={title:p?'Edit cabinet':level==='high'?'New high-level cabinet(s)':'New lower-level cabinet(s)',okText:p?'Update cabinet':'Create cabinets',kind:'standard',level:level,
+    fields:forLevel(fields,level),keys:forLevel(STD_KEYS,level),values:forLevel(vals,level),lists:forLevel(['','','',OLIST,'','','','','|Yes|No',HLIST,'','',''],level),handle:prev};
+  openForm(spec,function(res){
+    var s=readSettings(res,!!p,level);if(!s)return;
+    var go=function(){
+      var list=s.cabs.map(function(c){return makeParams(c,s)});
+      for(var i=0;i<list.length;i++){var err=handleError(list[i]);if(err)return tell('Cabinet '+err)}
+      var finish=function(){
+        if(s.drawers){st.saved.drawers=String(s.drawers);st.saved.dbh=s.dbh==null?'':String(s.dbh);st.saved.dlen=s.dlen==null?'':String(s.dlen)}
+        if(p){st.cabs[edit].p=list[0];save();show('layout')}else{addCabs(list);if(then)then();else show('layout')}
+      };
+      if(p)return finish();
+      var names=s.cabs.map(lab),total=s.cabs.reduce(function(a,c){return a+c.w},0);
+      var warns=list.map(function(q,i){if(q.drawer||q.open)return null;var f=doorFin(q.w,q.h,q.corner?cornerFixed(q):null);return f[1]>550?names[i]+': doors would be '+Math.round(f[1]*10)/10+' mm wide (over the 550 mm maximum)':null}).filter(Boolean);
+      var msg='Generate '+names.length+' '+(level==='high'?'high-level':'lower-level')+' cabinet'+(names.length===1?'':'s')+'?\n\nLengths: '+names.join(', ')+' mm (total '+total+' mm, side by side, no spacing)\nHeight: '+s.h+' mm, depth: '+s.d+' mm\n'+OPT[s.opt]+'\nInner shelves: '+s.n;
+      if(s.drawers)msg+='\nDrawer cabinets: '+s.drawers+' drawers each, no inner shelves, box height '+(s.dbh||'automatic')+', side length '+(s.dlen||'automatic')+', '+(s.dgroup?'each drawer in its own group':'drawers not grouped');
+      if(s.handle)msg+='\nHandles: '+handleSummary(s.handle);
+      if(warns.length)msg+='\n\nWARNING:\n'+warns.join('\n');
+      modal('Kitchen Cabinet Builder',msg,[['No'],['Yes',finish,true]]);
+    };
+    if(s.htype)askHandle(s.htype,prev,function(h){s.handle=h;go()});else go();
+  });
+}
+
+// ---- tall units ---------------------------------------------------------------------------------------------------
+function tallNum(v,lo,hi,name){var t=v.trim();if(!NUMBER.test(t)){tell(name+' must be a number in mm.');return null}var x=Math.round(+t);if(x<lo||x>hi){tell(name+' must be between '+lo+' and '+hi+' mm.');return null}return x}
+function tallHandle(label){var h=label.trim();if(!h||h==='None')return{type:null};var k=handleKey(h);if(!k){tell('Choose a handle type from the list, or None.');return null}return{type:k}}
+function tallFinish(p,htype,prev,edit,msg){
+  var go=function(h){p.handle=h;var err=handleError(p);if(err)return tell((p.fridge?'Fridge unit: ':'Tall unit: ')+err);
+    var verb=edit!=null?'Update':'Generate',done=function(){if(edit!=null){st.cabs[edit].p=p;save()}else addCabs([p]);show('layout')};
+    modal('Kitchen Cabinet Builder',verb+' this '+msg+(h?'Handles: '+handleSummary(h)+'\n':''),[['Cancel',function(){show('home')}],['No, change sizes'],['Yes',done,true]])};
+  if(htype)askHandle(htype,prev,go);else go(null);
+}
+function fridgeForm(edit){
+  var p=edit!=null?st.cabs[edit].p:null,prev=p?p.handle:st.saved.handle||null;
+  var vals=p?[String(p.w),String(p.d),String(p.fh),String(p.th),p.doors===false?'No':'Yes',String(p.shelves),p.handle?HANDLES[p.handle.type].label:'None',OPT[p.opt],p.bsw?String(p.bsw):'']:['','','','','Yes','0','None','',''];
+  openForm({title:'Inbuilt fridge tall unit',okText:(p?'Update':'Generate')+' unit',kind:'fridge',level:'lower',
+    fields:['Overall cabinet width / length mm (over the side panels)','Cabinet depth mm (side panels; blank = 600)','Bottom fridge opening height mm (300-2000, clear height, open - no doors, no boards)',
+      'Top cabinet height mm (200-1200, clear height between its own bottom and top boards)','Doors on the top cabinet (inside the side panels)','Number of inner shelves in the top cabinet (0-6)','Handles',
+      'Side panels: Option A = run down to the floor, Option B = sit on top of a full-width bottom board','Back strip width mm (blank = 80)'],
+    keys:['w','d','fh','th','doors','shelves','handle','opt','bsw'],values:vals,lists:['','','','','|Yes|No','',HLIST,OLIST,''],handle:prev},function(res){
+    var w=tallNum(res[0],150,1200,'Cabinet width');if(w===null)return;var d=TDEPTH;if(res[1].trim()){d=tallNum(res[1],300,800,'Cabinet depth');if(d===null)return}
+    var fh=tallNum(res[2],300,2000,'Fridge opening height');if(fh===null)return;var th=tallNum(res[3],200,1200,'Top cabinet height');if(th===null)return;
+    var opt=res[7]===OPT.A?'A':res[7]===OPT.B?'B':null;if(!opt)return tell('Choose the side panel construction: Option A or Option B.');
+    var total=fh+th+36+(opt==='B'?18:0);if(total>2700)return tell('The overall height would be '+total+' mm. The maximum is 2700 mm - reduce a section height.');
+    var n=/^\d+$/.test(res[5].trim())?+res[5]:-1;if(n<0||n>6)return tell('Number of shelves must be a whole number from 0 to 6.');
+    if((th-n*18)/(n+1)<50)return tell(n+' shelves in a '+th+' mm top cabinet leave openings under 50 mm. Use fewer shelves or a taller top cabinet.');
+    var bsw=stripValue(res[8],'Back strip');if(bsw===undefined)return;if(bsw&&2*bsw>th)return tell('Two back strips of '+bsw+' mm do not fit in a '+th+' mm top cabinet.');
+    var ht=tallHandle(res[6]);if(!ht)return;
+    var np={bsw:bsw,level:'lower',fridge:true,inset:true,w:w,h:total,d:d,fh:fh,th:th,opt:opt,shelves:n,doors:res[4]!=='No',sink:false,drawer:false,open:false,corner:null,handle:null};
+    tallFinish(np,ht.type,prev,edit,'inbuilt fridge tall unit?\n\nWidth '+w+' mm, depth '+d+' mm\n'+OPT[opt]+(opt==='B'?' (adds an 18 mm full-width base board at the floor)':'')+'\nBottom fridge opening: '+(w-36)+' wide x '+fh+' high x '+d+' deep mm (open, no doors, no boards, no back)\nTop cabinet: '+th+' mm clear + 2 x 18 mm boards\n\nOVERALL HEIGHT = '+fh+' + '+th+' + 36'+(opt==='B'?' + 18':'')+' = '+total+' mm\nDoors (inside the sides): '+(np.doors?'yes':'none')+', shelves: '+n+'\n');
+  });
+}
+function ovenForm(edit){
+  var p=edit!=null?st.cabs[edit].p:null,prev=p?p.handle:st.saved.handle||null;
+  var vals=p?[String(p.w),String(p.d),p.s1==='drawer'?'Drawer':'Door cabinet',String(p.h1),String(p.h2),String(p.h3),String(p.h4),String(p.drawers||3),String(p.s1shelves),String(p.shelves),p.handle?HANDLES[p.handle.type].label:'None',OPT[p.opt],p.bsw?String(p.bsw):'']:['','','Door cabinet','','','','','3','0','0','None','',''];
+  openForm({title:'Microwave & oven tall unit',okText:(p?'Update':'Generate')+' unit',kind:'tall',level:'lower',
+    fields:['Overall cabinet width / length mm (over the side panels)','Cabinet depth mm (side panels; blank = 600)','Section 1 - bottom cabinet type','Section 1 - bottom cabinet height mm (150-1000, clear height)',
+      'Section 2 - open OVEN shelf height mm (300-1000, clear opening height)','Section 3 - open MICROWAVE shelf height mm (200-800, clear opening height)','Section 4 - top cabinet height mm (200-1200, clear height, doors)',
+      'Number of drawers (bottom cabinet = Drawer)','Number of inner shelves in the bottom cabinet (door type, 0-6)','Number of inner shelves in the top cabinet (0-6)','Handles','Side panels: Option A = run down to the floor, Option B = sit on top of the bottom board','Back strip width mm (blank = 80)'],
+    keys:['w','d','s1','h1','h2','h3','h4','drawers','n1','n4','handle','opt','bsw'],values:vals,lists:['','','|Door cabinet|Drawer','','','','','','','',HLIST,OLIST,''],handle:prev},function(res){
+    var w=tallNum(res[0],150,1200,'Cabinet width');if(w===null)return;var d=TDEPTH;if(res[1].trim()){d=tallNum(res[1],300,800,'Cabinet depth');if(d===null)return}
+    var s1={'Door cabinet':'door',Drawer:'drawer'}[res[2]];if(!s1)return tell('Choose the bottom cabinet type: Door cabinet or Drawer.');
+    var h1=tallNum(res[3],150,1000,'Bottom cabinet height');if(h1===null)return;var h2=tallNum(res[4],300,1000,'Oven shelf height');if(h2===null)return;
+    var h3=tallNum(res[5],200,800,'Microwave shelf height');if(h3===null)return;var h4=tallNum(res[6],200,1200,'Top cabinet height');if(h4===null)return;
+    var opt=res[11]===OPT.A?'A':res[11]===OPT.B?'B':null;if(!opt)return tell('Choose the side panel construction: Option A or Option B.');
+    var total=h1+h2+h3+h4+90;if(total>2700)return tell('The overall height would be '+total+' mm. The maximum is 2700 mm - reduce a section height.');
+    var drawers=null;if(s1==='drawer'){drawers=/^\d+$/.test(res[7].trim())?+res[7]:-1;if(drawers<1||drawers>6)return tell('Enter the number of drawers (1 to 6) for the bottom cabinet.');var g=drawerG(w,h1,d,drawers,null,null,true);if(g.err)return tell('Bottom cabinet: '+g.err)}
+    var n1=/^\d+$/.test(res[8].trim())?+res[8]:-1,n4=/^\d+$/.test(res[9].trim())?+res[9]:-1;if(n1<0||n1>6||n4<0||n4>6)return tell('Number of shelves must be a whole number from 0 to 6.');
+    if(s1==='drawer')n1=0;
+    var bad=[[n1,h1,'bottom'],[n4,h4,'top']].filter(function(a){return(a[1]-a[0]*18)/(a[0]+1)<50})[0];if(bad)return tell(bad[0]+' shelves leave openings under 50 mm in the '+bad[2]+' cabinet. Use fewer shelves or a taller cabinet.');
+    var bsw=stripValue(res[12],'Back strip');if(bsw===undefined)return;if(bsw&&bsw>Math.min(h1,h4))return tell('A '+bsw+' mm back strip is taller than the bottom or top cabinet.');
+    var ht=tallHandle(res[10]);if(!ht)return;
+    var np={bsw:bsw,level:'lower',tall:'mw',inset:true,w:w,h:total,d:d,h1:h1,h2:h2,h3:h3,h4:h4,s1:s1,opt:opt,shelves:n4,s1shelves:n1,sink:false,drawer:false,open:false,corner:null,drawers:drawers,dgroup:true,handle:null};
+    tallFinish(np,ht.type,prev,edit,'microwave & oven tall unit?\n\nWidth '+w+' mm, depth '+d+' mm (one unit, two continuous side panels)\n'+OPT[opt]+'\nSection 1 - bottom cabinet: '+h1+' mm ('+(s1==='drawer'?drawers+' drawers':'doors')+', inside the sides)\nSection 2 - oven opening: '+(w-36)+' x '+h2+' x '+d+' mm (open)\nSection 3 - microwave opening: '+(w-36)+' x '+h3+' x '+d+' mm (open)\nSection 4 - top cabinet: '+h4+' mm (doors inside the sides)\nBoards: 5 x 18 mm = 90 mm (bottom, 3 divisions, top)\n\nOVERALL HEIGHT = '+h1+' + '+h2+' + '+h3+' + '+h4+' + 90 = '+total+' mm\nOne plywood back runs the full height, three back strips.\n');
+  });
+}
+
+// ---- home ---------------------------------------------------------------------------------------------------------
+var TYPES=['Lower-Level Cabinet','High-Level Cabinet','Both Cabinet Levels','Microwave & Oven Tall Unit','Inbuilt Fridge Tall Unit'];
+function start(type){
+  if(type===TYPES[0])standardForm('lower');else if(type===TYPES[1])standardForm('high');else if(type===TYPES[2])standardForm('lower',null,function(){standardForm('high')});
+  else if(type===TYPES[3])ovenForm();else fridgeForm();
+}
+function editCab(i){var p=st.cabs[i].p;if(p.fridge)fridgeForm(i);else if(p.tall)ovenForm(i);else standardForm(p.level,i)}
+function home(){
+  var box=$('home');box.textContent='';
+  var c=el('div','card');c.appendChild(el('h2',null,'Choose cabinet type'));
+  var sel=el('select');sel.id='ctype';TYPES.forEach(function(t){var o=el('option',null,t);o.value=t;sel.appendChild(o)});
+  var f=el('div','field');f.appendChild(el('label',null,'Cabinet type'));f.appendChild(sel);c.appendChild(f);
+  c.appendChild(btn('OK',function(){start(sel.value)},'btn ok'));box.appendChild(c);
+  var l=el('div','card');l.appendChild(el('h2',null,'Cabinets in this project ('+st.cabs.length+')'));
+  if(!st.cabs.length)l.appendChild(el('div','mute','Nothing yet. Choose a type above, then type the widths, for example 600, S900, D800, C1100.'));
+  st.cabs.forEach(function(c,i){var r=el('div','crow'),p=c.p,t=el('div');t.appendChild(el('b',null,tokenOf(p)));t.appendChild(el('div','mute',cabName(p)+', '+p.h+' high, '+p.d+' deep'));r.appendChild(t);
+    r.appendChild(btn('Edit',function(){editCab(i)}));r.appendChild(btn('Delete',function(){modal('Delete cabinet','Delete '+cabName(p)+'?',[['No'],['Yes',function(){st.cabs.splice(i,1);save();home()},true]])}));l.appendChild(r)});
+  if(st.cabs.length){var row=el('div','mrow');
+    row.appendChild(btn('Restart straight layout',function(){st.restart=true;save();tell('The next cabinets will be placed on a new straight run after the last cabinet.')}));
+    row.appendChild(btn('New project',function(){modal('New project','Remove all '+st.cabs.length+' cabinets?',[['No'],['Yes',function(){st.cabs=[];st.restart=false;save();home()},true]])}));l.appendChild(row)}
+  box.appendChild(l);
+}
+function layoutScreen(){
+  var c=layout();c.info=st.cabs.length+' cabinet'+(st.cabs.length===1?'':'s')+': '+st.cabs.map(function(c){return tokenOf(c.p)}).join(' + ');
+  if(!st.cabs.length)c.empty='Add a cabinet to see how they are arranged.';
+  window.KCB._show(c);
+}
+
+// ---- cut list, cutting diagrams and labels -----------------------------------------------------------------------
+var COLOR={};COLOR[WHITE]='#ffffff';COLOR[WATER]='#b0d0d6';COLOR[PLY]='#c4986a';COLOR[DOOR]='#c8c8c8';COLOR[DPLY]='#dcc49c';
+var ORDER=[WHITE,WATER,DOOR,PLY,DPLY];
+var TINTS=['#e0f5da','#ded3ec','#f5dfec','#dbe9fb','#fdeccd','#d8f1ee','#fbdcd6','#ecefc9'];
+function fmt(v){return String(Math.round(v*10)/10)}
+function letters(i){var s='';i++;while(i>0){i--;s=String.fromCharCode(65+i%26)+s;i=Math.floor(i/26)}return s}
+function initCut(){
+  var old=st.board||{};
+  st.cfg=Object.assign({kerf:old.kerf!=null?old.kerf:3,trim:old.trim!=null?old.trim:10,dir:'any',stages:3,exact:false,group:true,size:'cut'},st.cfg||{});
+  st.mats=st.mats||{};st.edits=st.edits||{};
+  st.lab=Object.assign({paper:'a4p',pw:210,ph:297,cols:2,rows:4,mt:10,mb:10,ml:0,mr:0,gh:0,gv:0,marks:false,skip:0,sort:'no',no:true,name:true,size:true,mat:false},st.lab||{});
+}
+initCut();
+function matOf(name){var old=st.board||{};return Object.assign({l:old.l||2740,w:old.w||1830,price:0,turn:old.turn!==false},st.mats[name]||{})}
+function matColor(name){return COLOR[name]||'#e6d9c4'}
+function cutRows(){
+  var map={},rows=[],hw={};
+  st.cabs.forEach(function(c){
+    parts(c.p).forEach(function(q){
+      // finished = the size as drawn; cut = lipping taken off (doors and faces only)
+      var lip=q.edge==='1mm all round',fl=lip?q.fl:q.l,fw=lip?q.fw:q.w,dl=fl-q.l,dw=fw-q.w;
+      if(fw>fl){var a=fl;fl=fw;fw=a;a=dl;dl=dw;dw=a}
+      var k=[q.name,q.mat,q.t,fmt(fl),fmt(fw)].join('|');
+      if(!map[k]){map[k]={key:k,name:q.name,mat:q.mat,t:q.t,fl:fl,fw:fw,dl:dl,dw:dw,edge:q.edge,qty:0};rows.push(map[k])}map[k].qty+=q.qty});
+    var h=hardware(c.p);if(h)hw[h.desc]=(hw[h.desc]||0)+h.qty;
+  });
+  rows.forEach(function(r){
+    var e=st.edits[r.key];
+    if(e){r.edited=true;['name','mat','t','fl','fw'].forEach(function(f){if(e[f]!=null)r[f]=e[f]});r.qty=Math.max(0,r.qty+(e.dq||0))}
+    r.cl=r.fl-r.dl;r.cw=r.fw-r.dw;
+  });
+  var rank=function(m){var i=ORDER.indexOf(m);return i<0?ORDER.length:i};
+  rows.sort(function(a,b){return rank(a.mat)-rank(b.mat)||(a.mat<b.mat?-1:a.mat>b.mat?1:0)||b.t-a.t||b.fl-a.fl||b.fw-a.fw||(a.name<b.name?-1:1)});
+  rows.forEach(function(r,i){r.no=letters(i)});
+  var groups=[],g={};
+  rows.forEach(function(r){var k=r.mat+'|'+r.t;if(!g[k]){g[k]={mat:r.mat,t:r.t,rows:[]};groups.push(g[k])}g[k].rows.push(r)});
+  return{rows:rows,hw:hw,groups:groups};
+}
+function sizeOf(r){return st.cfg.size==='cut'?[r.cl,r.cw]:[r.fl,r.fw]}
+
+// Staged guillotine packing: strips (1st cut), pieces across each strip (2nd), stacked in a column (3rd).
+function pack(pieces,SL,SW,cfg,turn){
+  var k=cfg.kerf,tr=cfg.trim,best=null,t0=Date.now();
+  var dirs=cfg.dir==='len'?[0]:cfg.dir==='wid'?[1]:[0,1];
+  var orders=[function(a,b){return b.l*b.w-a.l*a.w},function(a,b){return Math.max(b.l,b.w)-Math.max(a.l,a.w)||b.l*b.w-a.l*a.w},function(a,b){return b.w-a.w||b.l-a.l},function(a,b){return b.l-a.l||b.w-a.w}];
+  dirs.forEach(function(dir){orders.forEach(function(order){[0,1,2].forEach(function(pref){
+    var A=(dir?SW:SL)-2*tr,B=(dir?SL:SW)-2*tr,sheets=[],left=[];
+    pieces.slice().sort(order).forEach(function(pc){
+      var a0=dir?pc.w:pc.l,b0=dir?pc.l:pc.w,os=[[a0,b0]];if(turn&&a0!==b0)os.push([b0,a0]);
+      var pick=null;
+      function consider(score,o,fn){if(!pick||score<pick.score)pick={score:score,o:o,fn:fn}}
+      if(cfg.stages===3)sheets.forEach(function(s){s.strips.forEach(function(st_){st_.cols.forEach(function(c){os.forEach(function(o){
+        var room=st_.h-c.used-k-o[1];if(room<-0.01||o[0]>c.w+0.01||(cfg.exact&&Math.abs(o[0]-c.w)>0.01))return;
+        consider(room+(c.w-o[0])*2,o,function(){c.items.push({y:c.used+k,a:o[0],b:o[1],pc:pc});c.used+=k+o[1]})})})})});
+      if(!pick)sheets.forEach(function(s){s.strips.forEach(function(st_){os.forEach(function(o){
+        var x=st_.x+k;if(o[1]>st_.h+0.01||x+o[0]>A+0.01||(cfg.exact&&cfg.stages===2&&Math.abs(o[1]-st_.h)>0.01))return;
+        consider(st_.h-o[1],o,function(){st_.cols.push({x:x,w:o[0],used:o[1],items:[{y:0,a:o[0],b:o[1],pc:pc}]});st_.x=x+o[0]})})})});
+      function strip(s,y,o){s.strips.push({y:y,h:o[1],x:o[0],cols:[{x:0,w:o[0],used:o[1],items:[{y:0,a:o[0],b:o[1],pc:pc}]}]});s.y=y+o[1]}
+      var fits=os.filter(function(o){return o[0]<=A+0.01&&o[1]<=B+0.01}).sort(function(p,q){return pref===0?p[1]-q[1]:pref===1?q[1]-p[1]:0});
+      if(!pick)sheets.some(function(s){return fits.some(function(o){if(s.y+k+o[1]>B+0.01)return false;consider(0,o,function(){strip(s,s.y+k,o)});return true})});
+      if(pick){pick.fn();return}
+      if(!fits.length){left.push(pc);return}
+      var s={strips:[],y:0};sheets.push(s);strip(s,0,fits[0]);
+    });
+    var area=function(s){var u=0;s.strips.forEach(function(r){r.cols.forEach(function(c){c.items.forEach(function(i){u+=i.a*i.b})})});return u};
+    var out=sheets.map(function(s){return layoutSheet(s,dir,A,B,SL,SW,cfg)});
+    var cuts=out.reduce(function(n,s){return n+s.cuts},0);
+    var score=left.length*1e7+sheets.length*1e4+(sheets.length?area(sheets[sheets.length-1])/(SL*SW)*1000:0)+cuts*0.01;
+    if(!best||score<best.score)best={score:score,sheets:out,left:left};
+  })})});
+  best.time=(Date.now()-t0)/1000;return best;
+}
+// Turns the strips into rectangles on the board, and counts the saw cuts.
+function layoutSheet(s,dir,A,B,SL,SW,cfg){
+  var k=cfg.kerf,tr=cfg.trim,items=[],off=[],cuts=0,len=0;
+  function rect(x,y,a,b){return dir?{x:tr+y,y:tr+x,l:b,w:a}:{x:tr+x,y:tr+y,l:a,w:b}}
+  function cut(n){cuts++;len+=n}
+  function waste(x,y,a,b){if(a>0.5&&b>0.5)off.push(rect(x,y,a,b))}
+  if(tr>0){cut(SL);cut(SL);cut(SW);cut(SW)}
+  s.strips.forEach(function(r){
+    if(B-r.y-r.h>0.01)cut(A);
+    r.cols.forEach(function(c){
+      if(A-c.x-c.w>0.01)cut(r.h);
+      c.items.forEach(function(i){
+        var q=rect(c.x,r.y+i.y,i.a,i.b);q.pc=i.pc;items.push(q);
+        if(r.h-i.y-i.b>0.01)cut(c.w);
+        if(c.w-i.a>0.01){cut(i.b);waste(c.x+i.a+k,r.y+i.y,c.w-i.a-k,i.b)}
+      });
+      waste(c.x,r.y+c.used+k,c.w,r.h-c.used-k);
+    });
+    waste(r.x+k,r.y,A-r.x-k,r.h);
+  });
+  waste(0,s.y+k,A,B-s.y-k);
+  return{items:items,off:off,cuts:cuts,len:len,used:items.reduce(function(u,i){return u+i.l*i.w},0)};
+}
+function nestGroup(g){
+  var m=matOf(g.mat),pieces=[];
+  g.rows.forEach(function(r){var z=sizeOf(r);for(var i=0;i<r.qty;i++)pieces.push({l:z[0],w:z[1],no:r.no})});
+  var res=pack(pieces,m.l,m.w,st.cfg,m.turn),used=0,cuts=0,len=0,n=0;
+  res.sheets.forEach(function(s){used+=s.used;cuts+=s.cuts;len+=s.len;n+=s.items.length});
+  var looks=[],by={};
+  res.sheets.forEach(function(s){
+    var sig=st.cfg.group?s.items.map(function(i){return[i.pc.no,fmt(i.x),fmt(i.y),fmt(i.l)].join(',')}).join(';'):String(looks.length);
+    if(!by[sig]){by[sig]={s:s,qty:0};looks.push(by[sig])}by[sig].qty++});
+  return{m:m,res:res,looks:looks,used:used,cuts:cuts,len:len,parts:n,fill:res.sheets.length?used/(res.sheets.length*m.l*m.w)*100:0};
+}
+
+// ---- cut list screen ----
+var NS='http://www.w3.org/2000/svg',cutTab='list',looking={};
+function sv(tag,a,text){var e=document.createElementNS(NS,tag);Object.keys(a).forEach(function(k){e.setAttribute(k,a[k])});if(text!=null)e.textContent=text;return e}
+function field(label,id,value,list){
+  var d=el('div','field');d.appendChild(el('label',null,label));var i;
+  if(list){i=el('select');list.forEach(function(a){var o=el('option',null,a[1]);o.value=a[0];i.appendChild(o)})}else{i=el('input');i.autocomplete='off'}
+  i.id=id;i.value=value;d.appendChild(i);d.input=i;return d;
+}
+function numField(grid,label,id,obj,key,min,max,after){
+  var f=field(label,id,obj[key]);f.input.inputMode='decimal';
+  f.input.onchange=function(){var v=Number(f.input.value);if(f.input.value.trim()!==''&&v>=min&&v<=max){obj[key]=v;save();cutScreen()}else{f.input.value=obj[key];tell(label+': enter a number from '+min+' to '+max+'.')}if(after)after()};
+  grid.appendChild(f);
+}
+function pickField(grid,label,id,obj,key,list){
+  var f=field(label,id,String(obj[key]),list);
+  f.input.onchange=function(){var v=f.input.value;obj[key]=typeof obj[key]==='number'?Number(v):typeof obj[key]==='boolean'?v==='true':v;save();cutScreen()};grid.appendChild(f);
+}
+function cutScreen(){
+  var box=$('cut'),y=box.scrollTop;box.textContent='';var data=cutRows();
+  if(!data.rows.length){box.appendChild(el('div','card mute','Add a cabinet to get its cut list.'));return}
+  var tabs=el('div','subtabs');[['list','Cut list'],['diagram','Cutting diagram'],['labels','Labels']].forEach(function(t){tabs.appendChild(btn(t[1],function(){cutTab=t[0];cutScreen();box.scrollTop=0},'nav'+(cutTab===t[0]?' on':'')))});box.appendChild(tabs);
+  ({list:listTab,diagram:diagramTab,labels:labelsTab})[cutTab](box,data);
+  box.scrollTop=y;
+}
+function listTab(box,data){
+  data.groups.forEach(function(g){
+    var card=el('div','card ocl'),head=el('div','ghead'),sw=el('span','sw');sw.style.background=matColor(g.mat);head.appendChild(sw);head.appendChild(el('i',null,g.mat+' / '+g.t+' mm'));
+    head.appendChild(btn('Material',function(){editMaterial(g)},'btn sm'));card.appendChild(head);
+    var tb=el('table','cl'),h1=el('tr'),h2=el('tr');
+    ['No.','Designation','Qty'].forEach(function(x){var th=el('th',null,x);th.rowSpan=2;h1.appendChild(th)});var fin=el('th',null,'Finished');fin.colSpan=3;h1.appendChild(fin);
+    ['L','W','T'].forEach(function(x){h2.appendChild(el('th',null,x))});tb.appendChild(h1);tb.appendChild(h2);
+    g.rows.forEach(function(r){
+      var tr=el('tr','row');tr.tabIndex=0;tr.appendChild(el('td','no',r.no));
+      var d=el('td','des',r.name+' ');d.appendChild(el('span','pen','✎'));if(r.edited)d.appendChild(el('span','ed','edited'));tr.appendChild(d);
+      [String(r.qty),fmt(r.fl)+' mm',fmt(r.fw)+' mm',r.t+' mm'].forEach(function(x){tr.appendChild(el('td','num',x))});
+      tr.onclick=function(){editPanel(r,data)};tr.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();editPanel(r,data)}};tb.appendChild(tr);
+    });
+    card.appendChild(tb);box.appendChild(card);
+  });
+  var names=Object.keys(data.hw);
+  if(names.length){var hc=el('div','card');hc.appendChild(el('h2',null,'Hardware'));names.forEach(function(n){hc.appendChild(el('div',null,data.hw[n]+' × '+n))});box.appendChild(hc)}
+  var c=el('div','card');c.appendChild(el('div','mute','Tap a panel to change its name, quantity, size or material. Finished sizes are as drawn; doors are cut 1 mm smaller on each side for lipping.'));
+  var row=el('div','mrow');
+  if(Object.keys(st.edits).length)row.appendChild(btn('Undo all panel changes',function(){modal('Cut list','Put every panel back to the size and material worked out from the cabinets?',[['No'],['Yes',function(){st.edits={};save();cutScreen()},true]])}));
+  row.appendChild(btn('Copy',function(){copy(table('\t'))}));
+  row.appendChild(btn('CSV',function(){saveFile('kitchen_cabinet_cutlist.csv',table(','),'text/csv')}));
+  row.appendChild(btn('PDF',function(){saveFile('kitchen_cabinet_cutlist.pdf',cutPdf(),'application/pdf')},'btn ok'));
+  c.appendChild(row);box.appendChild(c);
+}
+function materialNames(data){var all=ORDER.slice();Object.keys(st.mats).concat(data.rows.map(function(r){return r.mat})).forEach(function(m){if(all.indexOf(m)<0)all.push(m)});return all}
+function matPicker(body,data,current){
+  var s=field('Material','e-mat',current,materialNames(data).map(function(m){return[m,m]}));body.appendChild(s);
+  var n=field('Or type a new material name','e-new','');body.appendChild(n);
+  return function(){return n.input.value.trim().replace(/\|/g,'/')||s.input.value};
+}
+function positive(v,max){var n=Number(String(v).trim());return n>0&&n<=max?Math.round(n*10)/10:null}
+function editPanel(r,data){
+  var body=el('div'),f={};
+  [['name','Designation',r.name],['qty','Quantity',r.qty],['fl','Finished length L (mm)',fmt(r.fl)],['fw','Finished width W (mm)',fmt(r.fw)],['t','Thickness T (mm)',r.t]].forEach(function(a){var x=field(a[1],'e-'+a[0],a[2]);if(a[0]!=='name')x.input.inputMode='decimal';body.appendChild(x);f[a[0]]=x.input});
+  var mat=matPicker(body,data,r.mat),buttons=[['Cancel']];
+  if(r.edited)buttons.push(['Reset',function(){delete st.edits[r.key];save();cutScreen()}]);
+  buttons.push(['Save',function(){
+    var q=/^\d+$/.test(f.qty.value.trim())?+f.qty.value:-1,l=positive(f.fl.value,6000),w=positive(f.fw.value,6000),t=positive(f.t.value,100),name=f.name.value.trim();
+    if(!name||q<0||q>999||l===null||w===null||t===null||l<=r.dl||w<=r.dw)return tell('Enter a name, a whole quantity (0 or more) and sizes in mm above zero.',function(){editPanel(r,data)});
+    var e=st.edits[r.key]||{};
+    if(name!==r.name)e.name=name;if(l!==r.fl)e.fl=l;if(w!==r.fw)e.fw=w;if(t!==r.t)e.t=t;if(mat()!==r.mat)e.mat=mat();if(q!==r.qty)e.dq=(e.dq||0)+q-r.qty;
+    if(Object.keys(e).length)st.edits[r.key]=e;save();cutScreen()},true]);
+  modal('Panel '+r.no,body,buttons);
+}
+// Material of a whole group, and the size and price of the board it is cut from.
+function editMaterial(g){
+  var data=cutRows(),m=matOf(g.mat),body=el('div'),mat=matPicker(body,data,g.mat);
+  var sizes={};[['l','Board length (mm)'],['w','Board width (mm)'],['price','Price per board (0 = not shown)']].forEach(function(a){var x=field(a[1],'m-'+a[0],m[a[0]]);x.input.inputMode='decimal';body.appendChild(x);sizes[a[0]]=x.input});
+  var turn=field('Grain direction','m-turn',String(m.turn),[['true','No grain - pieces may be turned'],['false','Has grain - do not turn pieces']]);body.appendChild(turn);
+  body.querySelector('#e-mat').onchange=function(){var o=matOf(this.value);sizes.l.value=o.l;sizes.w.value=o.w;sizes.price.value=o.price;turn.input.value=String(o.turn)};
+  modal('Board material',body,[['Cancel'],['Save',function(){
+    var name=mat(),l=positive(sizes.l.value,6000),w=positive(sizes.w.value,6000),price=Number(sizes.price.value||0);
+    if(l===null||w===null||l<300||w<300||!(price>=0))return tell('Board sizes are 300 to 6000 mm, and the price is 0 or more.',function(){editMaterial(g)});
+    st.mats[name]={l:l,w:w,price:price,turn:turn.input.value==='true'};
+    if(name!==g.mat)g.rows.forEach(function(r){var e=st.edits[r.key]||{};e.mat=name;st.edits[r.key]=e});
+    save();cutScreen()},true]]);
+}
+
+// ---- cutting diagram ----
+function drawSheet(look,m,small){
+  var s=look.s,pad=small?0:110,svg=sv('svg',{viewBox:(-pad)+' '+(-pad)+' '+(m.l+pad*1.2)+' '+(m.w+pad*1.2),role:'img','aria-label':'Board layout'});
+  svg.appendChild(sv('rect',{x:0,y:0,width:m.l,height:m.w,fill:'#fff',stroke:'#1c2230','stroke-width':small?18:5}));
+  var t=function(x,y,txt,size,a){a=Object.assign({x:x,y:y,'font-size':size,fill:'#1c2230','text-anchor':'middle','dominant-baseline':'central'},a||{});svg.appendChild(sv('text',a,txt))};
+  if(!small)s.off.forEach(function(o){
+    svg.appendChild(sv('rect',{x:o.x,y:o.y,width:o.l,height:o.w,fill:'url(#hatch)',stroke:'#b8bec8','stroke-width':3}));
+    if(o.l>240&&o.w>60)t(o.x+o.l-12,o.y+34,fmt(o.l)+' mm',44,{'text-anchor':'end',fill:'#7b8494'});
+    if(o.w>240&&o.l>60)t(o.x+32,o.y+o.w/2,fmt(o.w)+' mm',44,{transform:'rotate(-90 '+(o.x+32)+' '+(o.y+o.w/2)+')',fill:'#7b8494'});
+  });
+  s.items.forEach(function(i){
+    var idx=i.pc.no.split('').reduce(function(n,c){return n*26+c.charCodeAt(0)-64},0)-1;
+    svg.appendChild(sv('rect',{x:i.x,y:i.y,width:i.l,height:i.w,fill:small?'#eceef2':TINTS[idx%TINTS.length],stroke:'#1c2230','stroke-width':small?14:4}));
+    if(small)return;
+    t(i.x+i.l/2,i.y+i.w/2,i.pc.no,Math.max(34,Math.min(100,Math.min(i.l,i.w)*0.4)));
+    if(i.l>220&&i.w>90)t(i.x+i.l-14,i.y+36,fmt(i.l)+' mm',46,{'text-anchor':'end'});
+    if(i.w>220&&i.l>90)t(i.x+36,i.y+i.w/2+(i.l<400?i.w*0.22:0),fmt(i.w)+' mm',46,{transform:'rotate(-90 '+(i.x+36)+' '+(i.y+i.w/2+(i.l<400?i.w*0.22:0))+')'});
+  });
+  if(!small){t(m.l/2,-52,fmt(m.l)+' mm',70);t(-52,m.w/2,fmt(m.w)+' mm',70,{transform:'rotate(-90 -52 '+(m.w/2)+')'});
+    var p=sv('pattern',{id:'hatch',width:36,height:36,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'});p.appendChild(sv('rect',{width:36,height:36,fill:'#fff'}));p.appendChild(sv('line',{x1:0,y1:0,x2:0,y2:36,stroke:'#d5d9e0','stroke-width':10}));var d=sv('defs',{});d.appendChild(p);svg.insertBefore(d,svg.firstChild)}
+  return svg;
+}
+function settingsList(){var c=st.cfg;return['Type: Guillotine','Spacing (saw blade): '+c.kerf+' mm','Trimming (all round): '+c.trim+' mm','Cut type: '+(c.exact?'Exact':'Non exact'),'First cut direction: '+({any:'Any',len:'Length',wid:'Width'})[c.dir],'Number of stages: '+c.stages]}
+function statsList(n){return['Time: '+n.res.time.toFixed(3)+' s','Fill rate: '+n.fill.toFixed(2)+'%','Offcut: '+(n.res.sheets.length?(100-n.fill).toFixed(2):'0.00')+'%','Number of cuts: '+n.cuts,'Length of cuts: '+(n.len/1000).toFixed(2)+' m']}
+function ul(title,items){var d=el('div');d.appendChild(el('b',null,title));var u=el('ul');items.forEach(function(x){u.appendChild(el('li',null,x))});d.appendChild(u);return d}
+function diagramTab(box,data){
+  var c=el('details','card');c.id='cfg';c.open=!!looking.cfg;c.ontoggle=function(){looking.cfg=c.open};c.appendChild(el('summary',null,'Cutting settings: blade '+st.cfg.kerf+' mm, trim '+st.cfg.trim+' mm'));
+  var g=el('div','opts');
+  numField(g,'Spacing / saw blade (mm)','c-kerf',st.cfg,'kerf',0,20);numField(g,'Trimming all round (mm)','c-trim',st.cfg,'trim',0,100);
+  pickField(g,'First cut direction','c-dir',st.cfg,'dir',[['any','Any'],['len','Length'],['wid','Width']]);
+  pickField(g,'Cut type','c-exact',st.cfg,'exact',[['false','Non exact'],['true','Exact']]);
+  pickField(g,'Number of stages','c-stages',st.cfg,'stages',[['2','2'],['3','3']]);
+  pickField(g,'Group similar boards','c-group',st.cfg,'group',[['true','Yes'],['false','No']]);
+  pickField(g,'Sizes to cut (doors)','c-size',st.cfg,'size',[['cut','Cutting size'],['model','Finished size']]);
+  c.appendChild(g);box.appendChild(c);
+  data.groups.forEach(function(grp){
+    var n=nestGroup(grp),m=n.m,key=grp.mat+'|'+grp.t,card=el('div','card mat'),h=el('h2'),sw=el('span','sw');sw.style.background=matColor(grp.mat);h.appendChild(sw);h.appendChild(document.createTextNode(grp.mat+' / '+grp.t+' mm'));card.appendChild(h);
+    var sum=el('div','sum2');sum.appendChild(ul('Settings',settingsList()));sum.appendChild(ul('Statistics',statsList(n)));card.appendChild(sum);
+    if(n.res.left.length)card.appendChild(el('div','warn','Too big for the board: '+n.res.left.map(function(p){return p.no+' ('+fmt(p.l)+' x '+fmt(p.w)+')'}).join(', ')));
+    var at=Math.min(looking[key]||0,Math.max(0,n.looks.length-1));
+    var strip=el('div','thumbs');n.looks.forEach(function(k,i){var b=btn('',function(){looking[key]=i;cutScreen()},'thumb'+(i===at?' on':''));b.setAttribute('aria-label','Layout '+(i+1));b.appendChild(drawSheet(k,m,true));if(k.qty>1)b.appendChild(el('span','x','x '+k.qty));strip.appendChild(b)});card.appendChild(strip);
+    var tw=el('div','tw'),tb=el('table'),tr=el('tr'),vals=['Standard panel',n.res.sheets.length,fmt(m.l)+' mm',fmt(m.w)+' mm',(n.res.sheets.length*m.l*m.w/1e6).toFixed(2)+' m²',m.price?(m.price*n.res.sheets.length).toLocaleString():'-',n.parts];
+    ['Panel','Qty','Length','Width','Σ Area','Σ Cost','# Parts'].forEach(function(x){tr.appendChild(el('th',null,x))});tb.appendChild(tr);tr=el('tr');vals.forEach(function(x){tr.appendChild(el('td',null,String(x)))});tb.appendChild(tr);tw.appendChild(tb);card.appendChild(tw);
+    card.appendChild(btn('Board size and price',function(){editMaterial(grp)},'btn sm'));
+    if(n.looks.length){
+      var look=n.looks[at],nav=el('div','pager');nav.appendChild(el('span',null,'Board layout '+(at+1)+' / '+n.looks.length+(look.qty>1?' (cut '+look.qty+' like this)':'')+' · '+(look.s.used/(m.l*m.w)*100).toFixed(1)+'% used'));
+      var prev=btn('‹',function(){looking[key]=at-1;cutScreen()},'btn sm'),next=btn('›',function(){looking[key]=at+1;cutScreen()},'btn sm');prev.disabled=at===0;next.disabled=at===n.looks.length-1;prev.setAttribute('aria-label','Previous board');next.setAttribute('aria-label','Next board');nav.appendChild(prev);nav.appendChild(next);card.appendChild(nav);
+      var z=el('div','board');z.appendChild(drawSheet(look,m,false));z.onclick=function(){z.classList.toggle('big')};card.appendChild(z);card.appendChild(el('div','mute','Tap the board to zoom in or out.'));
+    }
+    box.appendChild(card);
+  });
+  var row=el('div','card mrow');row.appendChild(btn('Download cut list and diagrams (PDF)',function(){saveFile('kitchen_cabinet_cutlist.pdf',cutPdf(),'application/pdf')},'btn ok'));box.appendChild(row);
+}
+
+// ---- labels ----
+var PAPER={a4p:[210,297],a4l:[297,210],a5p:[148,210],letter:[215.9,279.4]};
+function labelList(data){
+  var out=[];data.rows.forEach(function(r){var z=[r.fl,r.fw];for(var i=1;i<=r.qty;i++)out.push({no:r.no,name:r.name+(r.qty>1?'#'+i:''),size:fmt(z[0])+' mm x '+fmt(z[1])+' mm',mat:r.mat+' / '+r.t+' mm',area:z[0]*z[1],raw:r.name})});
+  var s=st.lab.sort;
+  if(s==='size')out.sort(function(a,b){return b.area-a.area});
+  if(s==='name')out.sort(function(a,b){return a.raw<b.raw?-1:a.raw>b.raw?1:0});
+  return out;
+}
+function labelGrid(){
+  var L=st.lab,p=L.paper==='custom'?[L.pw,L.ph]:PAPER[L.paper];
+  var w=(p[0]-L.ml-L.mr-(L.cols-1)*L.gh)/L.cols,h=(p[1]-L.mt-L.mb-(L.rows-1)*L.gv)/L.rows;
+  return{pw:p[0],ph:p[1],w:w,h:h,per:L.cols*L.rows};
+}
+// The lines of one label, centred, sized to fit (mm).
+function labelLines(it,g){
+  var L=st.lab,lines=[];
+  if(L.no)lines.push([it.no,g.h*0.24,true]);if(L.name)lines.push([it.name,g.h*0.12,false]);if(L.size)lines.push([it.size,g.h*0.17,false]);if(L.mat)lines.push([it.mat,g.h*0.09,false]);
+  var total=lines.reduce(function(a,l){return a+l[1]*1.25},0),y=(g.h-total)/2;
+  return lines.map(function(l){var size=Math.min(l[1],(g.w-4)/Math.max(0.1,textWidth(l[0],1,l[2]))),mid=y+l[1]*0.625;y+=l[1]*1.25;return{text:l[0],size:size,bold:l[2],y:mid}});
+}
+function labelSvg(it,g){
+  var svg=sv('svg',{viewBox:'0 0 '+g.w+' '+g.h,role:'img','aria-label':'Label preview'});svg.appendChild(sv('rect',{x:0,y:0,width:g.w,height:g.h,fill:'#fff'}));
+  labelLines(it,g).forEach(function(l){svg.appendChild(sv('text',{x:g.w/2,y:l.y,'text-anchor':'middle','dominant-baseline':'central','font-size':l.size,'font-weight':l.bold?700:400,'font-family':'Helvetica,Arial,sans-serif',fill:'#000'},l.text))});
+  return svg;
+}
+function labelsTab(box,data){
+  var L=st.lab,g=labelGrid(),list=labelList(data),ok=g.w>=20&&g.h>=12;
+  var c=el('div','card');c.appendChild(el('h2',null,'Labels'));
+  if(ok&&list.length){c.appendChild(el('div','mute','Real size of label: '+fmt(g.w)+' mm x '+fmt(g.h)+' mm'));var pv=el('div','lab');pv.style.maxWidth=Math.min(420,g.w*4)+'px';pv.appendChild(labelSvg(list[0],g));c.appendChild(pv)}
+  else c.appendChild(el('div','warn',list.length?'The labels are too small. Use fewer columns or rows, or smaller margins.':'There are no pieces to label.'));
+  var checks=el('div','checks');[['no','Letter'],['name','Designation'],['size','Size'],['mat','Material']].forEach(function(a){var l=el('label','chk'),x=el('input');x.type='checkbox';x.id='l-'+a[0];x.checked=L[a[0]];x.onchange=function(){L[a[0]]=x.checked;save();cutScreen()};l.appendChild(x);l.appendChild(document.createTextNode(a[1]));checks.appendChild(l)});c.appendChild(checks);box.appendChild(c);
+  var s=el('div','card');s.appendChild(el('h2',null,'Paper and layout'));var gr=el('div','opts');
+  pickField(gr,'Format','l-paper',L,'paper',[['a4p','A4 - Portrait'],['a4l','A4 - Landscape'],['a5p','A5 - Portrait'],['letter','Letter'],['custom','Custom (label printer)']]);
+  pickField(gr,'Cutting marks','l-marks',L,'marks',[['false','None'],['true','Lines around labels']]);
+  if(L.paper==='custom'){numField(gr,'Paper width (mm)','l-pw',L,'pw',25,500);numField(gr,'Paper height (mm)','l-ph',L,'ph',15,500)}
+  numField(gr,'Columns','l-cols',L,'cols',1,10,function(){L.cols=Math.round(L.cols);save()});numField(gr,'Rows','l-rows',L,'rows',1,30,function(){L.rows=Math.round(L.rows);save()});
+  [['mt','Margin top'],['mb','Margin bottom'],['ml','Margin left'],['mr','Margin right'],['gh','Gap across'],['gv','Gap down']].forEach(function(a){numField(gr,a[1]+' (mm)','l-'+a[0],L,a[0],0,60)});
+  pickField(gr,'Sorting','l-sort',L,'sort',[['no','By letter'],['size','Largest first'],['name','By designation']]);
+  numField(gr,'Offset (labels already used)','l-skip',L,'skip',0,200,function(){L.skip=Math.round(L.skip);save()});
+  s.appendChild(gr);
+  var pages=Math.ceil((list.length+L.skip%g.per)/g.per);
+  s.appendChild(el('div','mute',list.length+' labels on '+pages+' page'+(pages===1?'':'s')+'. Print the PDF at 100% (actual size).'));
+  var row=el('div','mrow'),b=btn('Download labels (PDF)',function(){saveFile('kitchen_cabinet_labels.pdf',labelPdf(),'application/pdf')},'btn ok');b.disabled=!ok||!list.length;row.appendChild(b);s.appendChild(row);box.appendChild(s);
+}
+
+// ---- PDF (Helvetica only, sizes in mm from the top left) ----
+var HW='278 278 355 556 556 889 667 191 333 333 389 584 278 333 278 278 556 556 556 556 556 556 556 556 556 556 278 278 584 584 584 556 1015 667 667 722 722 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667 667 611 278 278 278 469 556 333 556 556 500 556 556 278 556 556 222 222 500 222 833 556 556 556 556 333 500 278 556 500 722 500 500 500 334 260 334 584'.split(' ');
+function textWidth(t,size,bold){var n=0;for(var i=0;i<t.length;i++)n+=+(HW[t.charCodeAt(i)-32]||556);return n/1000*size*(bold?1.07:1)}
+function makePdf(){
+  var pages=[],cur=null,K=72/25.4,f=function(v){return(Math.round(v*100)/100)+''};
+  var rgb=function(c){return[1,3,5].map(function(i){return f(parseInt(c.substr(i,2),16)/255)}).join(' ')};
+  return{
+    page:function(w,h){cur={w:w,h:h,ops:[]};pages.push(cur)},
+    rect:function(x,y,w,h,fill,stroke){var o=[];if(fill)o.push(rgb(fill)+' rg');if(stroke)o.push(rgb(stroke)+' RG 0.5 w');o.push(f(x*K)+' '+f((cur.h-y-h)*K)+' '+f(w*K)+' '+f(h*K)+' re '+(fill&&stroke?'B':fill?'f':'S'));cur.ops.push(o.join(' '))},
+    // size = text height in mm; y = middle of the line
+    text:function(x,y,size,t,align,bold,up){
+      t=String(t).replace(/Σ/g,'Total').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');var w=textWidth(t,size,bold),d=align==='c'?w/2:align==='r'?w:0;
+      var px=x*K,py=(cur.h-y)*K,off=size*0.35*K,m=up?'0 1 -1 0 '+f(px+off)+' '+f(py-d*K):'1 0 0 1 '+f(px-d*K)+' '+f(py-off);
+      cur.ops.push('0 0 0 rg BT /F'+(bold?2:1)+' '+f(size*K)+' Tf '+m+' Tm ('+t.replace(/[\\()]/g,'\\$&')+') Tj ET')},
+    bytes:function(){
+      var objs=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'],kids=[];
+      pages.forEach(function(p){var s=p.ops.join('\n'),n=objs.length+1;kids.push(n+' 0 R');objs.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+f(p.w*K)+' '+f(p.h*K)+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(n+1)+' 0 R >>');objs.push('<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream')});
+      objs[1]='<< /Type /Pages /Count '+kids.length+' /Kids ['+kids.join(' ')+'] >>';
+      var out='%PDF-1.4\n',at=[];objs.forEach(function(o,i){at.push(out.length);out+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+      var x=out.length;out+='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n'+at.map(function(a){return('000000000'+a).slice(-10)+' 00000 n \n'}).join('')+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF';
+      var b=new Uint8Array(out.length);for(var i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b;
+    }
+  };
+}
+function labelPdf(){
+  var L=st.lab,g=labelGrid(),list=labelList(cutRows()),pdf=makePdf(),skip=L.skip%g.per;
+  list.forEach(function(it,n){
+    var at=n+skip,i=at%g.per;if(n===0||i===0)pdf.page(g.pw,g.ph);
+    var x=L.ml+(i%L.cols)*(g.w+L.gh),y=L.mt+Math.floor(i/L.cols)*(g.h+L.gv);
+    if(L.marks)pdf.rect(x,y,g.w,g.h,null,'#999999');
+    labelLines(it,g).forEach(function(l){pdf.text(x+g.w/2,y+l.y,l.size,l.text,'c',l.bold)});
+  });
+  return pdf.bytes();
+}
+function cutPdf(){
+  var data=cutRows(),pdf=makePdf(),y=0,X=[12,26,118,134,156,178,198];
+  function newPage(){pdf.page(210,297);pdf.text(12,13,5,'Cut list (finished sizes, mm)','l',true);y=24}
+  function row(c,bold){pdf.rect(12,y-3.5,186,7,bold?'#eeeeee':null,'#cccccc');c.forEach(function(v,i){var t=String(v);while(i===1&&textWidth(t,3.3,bold)>X[2]-X[1]-3)t=t.slice(0,-1);pdf.text(X[i]+1.5,y,3.3,t,'l',bold)});y+=7}
+  newPage();
+  data.groups.forEach(function(g){
+    if(y>265)newPage();pdf.text(12,y,3.8,g.mat+' / '+g.t+' mm','l',true);y+=7;row(['No.','Designation','Qty','L','W','T'],true);
+    g.rows.forEach(function(r){if(y>282){newPage();row(['No.','Designation','Qty','L','W','T'],true)}row([r.no,r.name,r.qty,fmt(r.fl),fmt(r.fw),r.t])});y+=4;
+  });
+  Object.keys(data.hw).forEach(function(n){if(y>282)newPage();pdf.text(12,y,3.3,data.hw[n]+' x '+n);y+=6});
+  data.groups.forEach(function(grp){
+    var n=nestGroup(grp),m=n.m;
+    n.looks.forEach(function(k,i){
+      pdf.page(297,210);var sc=Math.min(261/m.l,150/m.w),x0=20,y0=36;
+      pdf.text(12,11,5,grp.mat+' / '+grp.t+' mm - layout '+(i+1)+' of '+n.looks.length+', cut '+k.qty+' like this','l',true);
+      pdf.text(12,19,3.3,settingsList().join('   |   '));pdf.text(12,25,3.3,statsList(n).slice(1).join('   |   ')+'   |   Boards: '+n.res.sheets.length);
+      pdf.text(x0+m.l*sc/2,y0-4,3.5,fmt(m.l)+' mm','c');pdf.text(x0-4,y0+m.w*sc/2,3.5,fmt(m.w)+' mm','c',false,true);
+      pdf.rect(x0,y0,m.l*sc,m.w*sc,'#ffffff','#000000');
+      k.s.off.forEach(function(o){pdf.rect(x0+o.x*sc,y0+o.y*sc,o.l*sc,o.w*sc,'#eeeeee','#bbbbbb')});
+      k.s.items.forEach(function(p){var px=x0+p.x*sc,py=y0+p.y*sc,w=p.l*sc,h=p.w*sc;pdf.rect(px,py,w,h,'#e0f5da','#000000');
+        pdf.text(px+w/2,py+h/2,Math.max(2.5,Math.min(7,Math.min(w,h)*0.35)),p.pc.no,'c',true);
+        if(w>18&&h>8)pdf.text(px+w-1.5,py+3,2.8,fmt(p.l),'r');if(h>18&&w>8)pdf.text(px+3,py+h/2,2.8,fmt(p.w),'c',false,true)});
+    });
+  });
+  return pdf.bytes();
+}
+
+function table(sep){
+  var data=cutRows(),q=function(v){return sep===','?'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"':v};
+  var out=[['No.','Designation','Qty','Finished L','Finished W','T','Cutting L','Cutting W','Material','Board size','Edging']];
+  data.rows.forEach(function(r){var m=matOf(r.mat);out.push([r.no,r.name,r.qty,fmt(r.fl),fmt(r.fw),r.t,fmt(r.cl),fmt(r.cw),r.mat,m.l+'x'+m.w,r.edge])});
+  if(Object.keys(data.hw).length){out.push([]);out.push(['Hardware','Qty']);Object.keys(data.hw).forEach(function(n){out.push([n,data.hw[n]])})}
+  return out.map(function(l){return l.map(q).join(sep)}).join('\r\n');
+}
+function copy(text){
+  var fail=function(){var a=el('textarea');a.value=text;a.rows=8;modal('Copy cut list',a,[['Close']]);a.select()};
+  try{navigator.clipboard.writeText(text).then(function(){tell('Cut list copied. Paste it into Excel, Sheets or a chat.')},fail)}catch(e){fail()}
+}
+function saveFile(name,data,type){
+  var blob=new Blob([data],{type:type});
+  if(downloads)return downloads.save({filename:name,data:blob}).catch(function(e){if(!e||e.code!=='declined')tell('The file was not saved. Try again, or open the app in a web browser.')});
+  if(window.claude)return tell('Saving files is not available in this view. Open the app in a web browser and try again.');
+  var a=el('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+var downloads=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(function(d){downloads=d});
+Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){current=null;show(b.getAttribute('data-go'))}});
+window.APP={state:st};
+show('home');
+})();
+</script>
+
+
+</body></html>
